@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinetics Virtual Lab</title>
+<style>
+  :root{
+    --paper:#ffffff; --ink:#15171c; --muted:#646c79; --hair:#e4e7ec; --soft:#f6f7f9;
+    --blue:#2457d6; --teal:#0f9d8a; --amber:#de8519; --red:#c8372d; --violet:#6d4fc2;
+    --tint:#f3f6fd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--paper);color:var(--ink);
+    font:14.5px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
+  sub,sup{font-size:.72em;line-height:0}
+
+  /* ---------- shell ---------- */
+  .top{border-bottom:1px solid var(--hair);padding:18px 28px 14px;display:flex;flex-wrap:wrap;
+    align-items:baseline;gap:6px 20px}
+  .top h1{font-family:Georgia,serif;font-size:24px;font-weight:700;letter-spacing:-.01em}
+  .top p{color:var(--muted);font-size:13.5px}
+  .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 64px)}
+  nav{border-right:1px solid var(--hair);padding:16px 12px;position:sticky;top:0;align-self:start;
+    max-height:100vh;overflow:auto}
+  nav button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;appearance:none;
+    border:none;background:none;font:inherit;font-size:14px;color:var(--muted);padding:8px 10px;
+    border-radius:8px;cursor:pointer}
+  nav button .n{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9aa1ad;width:18px}
+  nav button:hover{background:var(--soft);color:var(--ink)}
+  nav button[aria-selected="true"]{background:var(--tint);color:var(--ink);font-weight:600}
+  nav button[aria-selected="true"] .n{color:var(--blue)}
+  nav .group{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9aa1ad;
+    padding:14px 10px 4px}
+  main{padding:26px 34px 70px;max-width:1180px}
+  @media (max-width:920px){
+    .shell{grid-template-columns:1fr}
+    nav{position:static;display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid var(--hair);
+      padding:8px 10px;gap:4px;max-height:none}
+    nav .group{display:none}
+    nav button{width:auto;white-space:nowrap}
+    main{padding:20px 16px 60px}
+  }
+
+  /* ---------- module ---------- */
+  .tab{display:none}.tab.active{display:block}
+  .eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);font-weight:600;margin-bottom:4px}
+  h2{font-family:Georgia,serif;font-size:27px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+  .lede{color:#2c313a;max-width:74ch;margin-bottom:16px}
+  h3{font-size:13px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  h4{font-size:15px;font-weight:650;margin-bottom:6px}
+
+  .formula{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;background:var(--tint);
+    border-left:3px solid var(--blue);border-radius:0 8px 8px 0;padding:10px 16px;margin-bottom:16px}
+  .formula .eq{font-family:Georgia,serif;font-size:17px}
+  .formula .eq i{font-style:italic}
+  .formula .note{font-size:12.5px;color:var(--muted)}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.18;margin:0 .1em;font-size:.94em}
+  .frac>span{display:block;padding:0 .18em;white-space:nowrap}
+  .frac>span:first-child{border-bottom:1.2px solid currentColor;padding-bottom:1px}
+  .frac>span:last-child{padding-top:2px}
+  .ex{display:inline-block;font-size:.8em;vertical-align:1.05em;line-height:1;margin-left:.05em}
+  .paren{font-size:1.75em;font-weight:300;vertical-align:-.17em;line-height:0}
+  .ex .frac{font-size:1em}
+  .ex .frac>span:first-child{border-bottom-width:1px}
+
+  .controls{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-end;padding:12px 0;
+    border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin-bottom:16px}
+  .ctl{display:flex;flex-direction:column;gap:4px}
+  .ctl label{font-size:12px;color:var(--muted)}
+  .ctl .val{font-size:13px}
+  input[type=range]{width:150px;accent-color:var(--blue)}
+  input[type=number]{font:inherit;font-size:13.5px;width:110px;padding:5px 8px;border:1px solid #cfd4dc;border-radius:6px}
+  select{font:inherit;font-size:13.5px;padding:5px 8px;border:1px solid #cfd4dc;border-radius:6px;background:#fff}
+  .btn{appearance:none;font:inherit;font-size:13px;cursor:pointer;background:#fff;color:var(--ink);
+    border:1px solid #c3c9d2;border-radius:7px;padding:6px 13px}
+  .btn:hover{background:var(--soft)}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.primary:hover{background:#000}
+  .btn:disabled{opacity:.45;cursor:default}
+  .seg{display:inline-flex;border:1px solid #c3c9d2;border-radius:7px;overflow:hidden}
+  .seg button{appearance:none;font:inherit;font-size:13px;cursor:pointer;background:#fff;border:none;padding:6px 12px;color:var(--ink)}
+  .seg button+button{border-left:1px solid #c3c9d2}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .check{display:inline-block;font-size:13px;padding-bottom:4px}
+  .check input{accent-color:var(--blue);width:15px;height:15px;vertical-align:-3px;margin-right:6px}
+  :is(button,input,select):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+  .dials{display:flex;flex-wrap:wrap;gap:10px 30px;margin-bottom:16px}
+  .dial .k{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .dial .v{font-size:18px}
+  .dial .s{font-size:12px;color:var(--muted)}
+
+  .grid{display:grid;gap:16px;margin-bottom:16px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  @media (max-width:1050px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:760px){.g2,.g3,.g21{grid-template-columns:1fr}}
+  .card{border:1px solid var(--hair);border-radius:10px;padding:14px 14px 12px;background:#fff;min-width:0}
+  .card canvas{display:block;width:100%}
+  .cap{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+
+  .observe{border-top:1px solid var(--hair);padding-top:14px;margin-top:4px}
+  .observe ul{padding-left:20px;max-width:80ch}
+  .observe li{margin-bottom:4px}
+
+  table.data{border-collapse:collapse;font-size:13px;width:100%}
+  table.data th,table.data td{border-bottom:1px solid var(--hair);padding:6px 8px;text-align:right}
+  table.data th{font-weight:600;color:var(--muted);font-size:12px}
+  table.data td:first-child,table.data th:first-child{text-align:left}
+  .scroll{max-height:250px;overflow:auto}
+
+  .feedback{font-size:14px;margin:8px 0;min-height:22px}
+  .ok{color:var(--teal);font-weight:650}.no{color:var(--red);font-weight:650}
+
+  /* overview */
+  .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:center;margin-bottom:22px}
+  @media (max-width:860px){.hero{grid-template-columns:1fr}}
+  .hero h2{font-size:34px;line-height:1.15}
+  .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:22px}
+  .sheet .card h4{font-family:Georgia,serif;font-size:16px}
+  .sheet .eq{font-family:Georgia,serif;font-size:16px;margin:8px 0 10px;line-height:1.5}
+  .sheet p{font-size:13.5px;color:#30353e}
+  .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+  .map button{appearance:none;text-align:left;font:inherit;border:1px solid var(--hair);border-radius:10px;
+    background:#fff;padding:12px 14px;cursor:pointer}
+  .map button:hover{border-color:var(--blue)}
+  .map b{display:block;font-size:14px;margin-bottom:2px}
+  .map span{font-size:12.5px;color:var(--muted)}
+
+  /* experiment */
+  .watch{font-size:40px;letter-spacing:.02em;line-height:1}
+  .watch small{font-size:14px;color:var(--muted);margin-left:6px}
+  .steps{font-family:Georgia,"Times New Roman",serif;font-size:15px;background:var(--soft);border-radius:8px;
+    padding:10px 14px;margin-top:10px;min-height:60px}
+  .steps div{margin:5px 0;line-height:1.5}
+  .steps .gap{height:6px}
+  .steps .ind{padding-left:1.6em}
+  .steps .res{font-weight:700}
+  footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Kinetics Virtual Lab</h1>
+  <p>Visualizing Reaction Rates · ISC Class XII Chemistry project · Rachit Agrawal</p>
+</div>
+
+<div class="shell">
+<nav aria-label="Modules">
+  <div class="group">Start</div>
+  <button data-tab="overview" aria-selected="true"><span class="n">00</span>Overview &amp; formulae</button>
+  <div class="group">Why rates change</div>
+  <button data-tab="collide"><span class="n">01</span>Collision lab</button>
+  <button data-tab="profile"><span class="n">02</span>Energy profile</button>
+  <button data-tab="mb"><span class="n">03</span>Energy distribution</button>
+  <div class="group">Rate laws</div>
+  <button data-tab="ratelaw"><span class="n">04</span>Integrated rate laws</button>
+  <button data-tab="order"><span class="n">05</span>Order detective</button>
+  <button data-tab="arr"><span class="n">06</span>Arrhenius explorer</button>
+  <div class="group">Experiment</div>
+  <button data-tab="cross"><span class="n">07</span>Disappearing cross</button>
+</nav>
+
+<main>
+
+<!-- ======================= 00 OVERVIEW ======================= -->
+<section class="tab active" id="t-overview">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Chemical kinetics</p>
+      <h2>Why do some reactions take a second and others a century?</h2>
+      <p class="lede">Rate depends on how often particles collide and how many of those collisions carry enough energy.
+        Each module below lets you change one factor and watch what happens, from single particles up to a real lab experiment.</p>
+    </div>
+    <div class="card"><canvas id="cvHero" data-aspect="0.62" aria-label="Particles colliding"></canvas>
+      <p class="cap">Live: blue A and green B react to form orange product only on energetic collisions.</p></div>
+  </div>
+
+  <h3>Formula sheet</h3>
+  <div class="sheet">
+    <div class="card"><h4>Rate of reaction</h4>
+      <div class="eq">rate = −<span class="frac"><span>Δ[R]</span><span>Δ<i>t</i></span></span> = +<span class="frac"><span>Δ[P]</span><span>Δ<i>t</i></span></span></div>
+      <p>Units mol L<sup>−1</sup> s<sup>−1</sup>. Instantaneous rate is the slope of the tangent to the concentration–time curve.</p></div>
+    <div class="card"><h4>Rate law</h4>
+      <div class="eq">rate = <i>k</i>[A]<sup><i>m</i></sup>[B]<sup><i>n</i></sup></div>
+      <p>Order = <i>m</i> + <i>n</i>, found by experiment. Molecularity is the number of particles in one elementary step and is always a whole number.</p></div>
+    <div class="card"><h4>Zero order</h4>
+      <div class="eq">[A] = [A]<sub>0</sub> − <i>kt</i> &nbsp;&nbsp; <i>t</i><sub>½</sub> = <span class="frac"><span>[A]<sub>0</sub></span><span>2<i>k</i></span></span></div>
+      <p>Straight line of [A] against t, slope −<i>k</i>.</p></div>
+    <div class="card"><h4>First order</h4>
+      <div class="eq"><i>k</i> = <span class="frac"><span>2.303</span><span><i>t</i></span></span> log <span class="frac"><span>[A]<sub>0</sub></span><span>[A]</span></span> &nbsp;&nbsp; <i>t</i><sub>½</sub> = <span class="frac"><span>0.693</span><span><i>k</i></span></span></div>
+      <p>Half-life is independent of [A]<sub>0</sub>. Straight line of ln[A] against t.</p></div>
+    <div class="card"><h4>Collision theory</h4>
+      <div class="eq">rate = <i>P</i> · <i>Z</i><sub>AB</sub> · e<span class="ex">−<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>RT</i></span></span></span></div>
+      <p>Only collisions with energy ≥ <i>E</i><sub>a</sub> and the right orientation react.</p></div>
+    <div class="card"><h4>Arrhenius equation</h4>
+      <div class="eq">log <span class="frac"><span><i>k</i><sub>2</sub></span><span><i>k</i><sub>1</sub></span></span> = <span class="frac"><span><i>E</i><sub>a</sub></span><span>2.303<i>R</i></span></span> <span class="paren">(</span><span class="frac"><span>1</span><span><i>T</i><sub>1</sub></span></span> − <span class="frac"><span>1</span><span><i>T</i><sub>2</sub></span></span><span class="paren">)</span></div>
+      <p><i>k</i> = A e<span class="ex">−<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>RT</i></span></span></span>. A plot of ln <i>k</i> against 1/T has slope −<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>R</i></span></span>.</p></div>
+    <div class="card"><h4>Catalyst</h4>
+      <div class="eq">lower <i>E</i><sub>a</sub> → larger <i>k</i></div>
+      <p>Gives a new pathway with lower activation energy. It does not change ΔH or the equilibrium constant.</p></div>
+    <div class="card"><h4>Temperature coefficient</h4>
+      <div class="eq"><span class="frac"><span><i>k</i><sub>T+10</sub></span><span><i>k</i><sub>T</sub></span></span> ≈ 2 to 3</div>
+      <p>A 10 °C rise roughly doubles the rate because the fraction of molecules above <i>E</i><sub>a</sub> grows sharply.</p></div>
+  </div>
+
+  <h3>Modules</h3>
+  <div class="map">
+    <button data-go="collide"><b>01 Collision lab</b><span>Particles react in a box. Measure the rate law from the simulation itself.</span></button>
+    <button data-go="profile"><b>02 Energy profile</b><span>Activation energy, ΔH, exothermic vs endothermic, catalysts.</span></button>
+    <button data-go="mb"><b>03 Energy distribution</b><span>Maxwell–Boltzmann curves and why temperature matters so much.</span></button>
+    <button data-go="ratelaw"><b>04 Integrated rate laws</b><span>Zero, first and second order: four linked graphs and half-lives.</span></button>
+    <button data-go="order"><b>05 Order detective</b><span>Find the order from a graph or from an initial-rates table.</span></button>
+    <button data-go="arr"><b>06 Arrhenius explorer</b><span>k against T, ln k against 1/T, and E<sub>a</sub> from the slope.</span></button>
+    <button data-go="cross"><b>07 Disappearing cross</b><span>A virtual version of the lab experiment, with results and graphs.</span></button>
+  </div>
+</section>
+
+<!-- ======================= 01 COLLISION LAB ======================= -->
+<section class="tab" id="t-collide">
+  <p class="eyebrow">Module 01 · Collision theory</p>
+  <h2>Collision lab</h2>
+  <p class="lede">A + B → products. Particles bounce around a box; an A–B collision reacts only if its energy along the line of impact is at least E<sub>a</sub>.
+    Nothing here is told the rate law. It comes out of the collisions.</p>
+  <div class="formula"><span class="eq">fraction of effective collisions = e<span class="ex">−<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>T</i></span></span></span></span>
+    <span class="note">model units: energy and temperature in the same arbitrary units, k<sub>B</sub> = 1 · the box is held at constant temperature, as a solvent would do</span></div>
+
+  <div class="controls">
+    <div class="ctl"><label for="cNA">Particles of A</label><input type="range" id="cNA" min="10" max="150" step="5" value="90"><span class="val mono" id="cNAv"></span></div>
+    <div class="ctl"><label for="cNB">Particles of B</label><input type="range" id="cNB" min="10" max="150" step="5" value="90"><span class="val mono" id="cNBv"></span></div>
+    <div class="ctl"><label for="cT">Temperature</label><input type="range" id="cT" min="100" max="1000" step="10" value="300"><span class="val mono" id="cTv"></span></div>
+    <div class="ctl"><label for="cEa">Activation energy E<sub>a</sub></label><input type="range" id="cEa" min="0" max="800" step="10" value="250"><span class="val mono" id="cEav"></span></div>
+    <label class="check"><input type="checkbox" id="cCat"> Catalyst (halves E<sub>a</sub>)</label>
+    <button class="btn" id="cPause">Pause</button>
+    <button class="btn primary" id="cReset">Restart reaction</button>
+  </div>
+
+  <div class="dials mono">
+    <div class="dial"><div class="k">Time</div><div class="v" id="cdT">0.0 s</div></div>
+    <div class="dial"><div class="k">A left</div><div class="v" id="cdA">–</div></div>
+    <div class="dial"><div class="k">B left</div><div class="v" id="cdB">–</div></div>
+    <div class="dial"><div class="k">Product</div><div class="v" id="cdP">–</div></div>
+    <div class="dial"><div class="k">Reactions / s</div><div class="v" id="cdR">–</div></div>
+    <div class="dial"><div class="k">A–B hits that react (so far)</div><div class="v" id="cdF">–</div><div class="s">ideal value <span id="cdFt">–</span></div></div>
+  </div>
+
+  <div class="grid g21">
+    <div class="card"><h3>The reaction vessel</h3><canvas id="cvBox" data-aspect="0.62" aria-label="Particle simulation"></canvas>
+      <div class="key"><span><i class="dot" style="background:var(--blue)"></i>A</span><span><i class="dot" style="background:var(--teal)"></i>B</span>
+        <span><i class="dot" style="background:var(--amber)"></i>product</span><span>rings = reactions</span></div></div>
+    <div class="card"><h3>Speed distribution</h3><canvas id="cvHist" data-aspect="0.95" aria-label="Speed histogram"></canvas>
+      <p class="cap">Dark bars: particles fast enough to react on their own. Curve: theoretical distribution.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Number of particles against time</h3><canvas id="cvCT" data-aspect="0.6"></canvas>
+      <p class="cap">The same kind of curve you would get from sampling a real reaction mixture.</p></div>
+    <div class="card"><h3>Rate against time</h3><canvas id="cvRT" data-aspect="0.6"></canvas>
+      <p class="cap">Reactions per second, smoothed. The rate falls as reactants are used up.</p></div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>Measure the rate law from the simulation</h3>
+    <p style="font-size:13.5px;max-width:78ch;margin-bottom:10px">Runs the box four times with different amounts of one reactant, counts reactions per second at the start,
+      and fits log(rate) against log(number). The slope is the order with respect to that reactant.</p>
+    <div class="controls" style="border:none;padding:0 0 10px">
+      <button class="btn primary" id="sweepA">Vary A (B fixed at 60)</button>
+      <button class="btn" id="sweepB">Vary B (A fixed at 60)</button>
+      <span class="mono" id="sweepStatus" style="font-size:13px;color:var(--muted)"></span>
+    </div>
+    <div class="grid g2" style="margin:0">
+      <div><table class="data mono" id="sweepTable"><thead><tr><th>Run</th><th>Varied</th><th>Fixed</th><th>Rate (s⁻¹)</th></tr></thead><tbody></tbody></table>
+        <p class="feedback" id="sweepResult"></p></div>
+      <div><canvas id="cvSweep" data-aspect="0.62"></canvas></div>
+    </div>
+  </div>
+
+  <div class="observe"><h4>What to notice</h4><ul>
+    <li>Doubling A roughly doubles the rate, but the percentage of A–B hits that react stays the same. Concentration changes how often particles meet.</li>
+    <li>Raising temperature increases the percentage of hits that react, often dramatically. Temperature changes how hard they hit.</li>
+    <li>The catalyst leaves collision frequency unchanged and only lowers the energy needed.</li>
+    <li>The live percentage runs a little below the ideal value e<span class="ex">−<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>T</i></span></span></span>. Every reaction removes an energetic pair, so the survivors are slightly slower on average. The measurement below avoids this by keeping the mixture fixed.</li>
+    <li>The sweep should give an order close to 1 for each reactant, so rate = k[A][B], found entirely from the particle model.</li>
+  </ul></div>
+</section>
+
+<!-- ======================= 02 ENERGY PROFILE ======================= -->
+<section class="tab" id="t-profile">
+  <p class="eyebrow">Module 02 · Activation energy</p>
+  <h2>Energy profile</h2>
+  <p class="lede">Every reaction has to climb an energy hill before it can go downhill (or up) to products. The top of the hill is the activated complex.</p>
+  <div class="formula"><span class="eq"><i>E</i><sub>a</sub>(backward) = <i>E</i><sub>a</sub>(forward) − Δ<i>H</i></span>
+    <span class="eq">fraction able to react ≈ e<span class="ex">−<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>RT</i></span></span></span></span></div>
+
+  <div class="controls">
+    <div class="ctl"><label for="pEa">E<sub>a</sub> forward (kJ mol⁻¹)</label><input type="range" id="pEa" min="10" max="200" step="1" value="90"><span class="val mono" id="pEav"></span></div>
+    <div class="ctl"><label for="pDH">ΔH (kJ mol⁻¹)</label><input type="range" id="pDH" min="-150" max="120" step="1" value="-50"><span class="val mono" id="pDHv"></span></div>
+    <div class="ctl"><label for="pT">Temperature (K)</label><input type="range" id="pT" min="250" max="600" step="5" value="298"><span class="val mono" id="pTv"></span></div>
+    <label class="check"><input type="checkbox" id="pCat" checked> Show catalysed path (E<sub>a</sub> × 0.6)</label>
+  </div>
+
+  <div class="dials mono">
+    <div class="dial"><div class="k">Type</div><div class="v" id="pdType">–</div></div>
+    <div class="dial"><div class="k">E<sub>a</sub> forward</div><div class="v" id="pdF">–</div></div>
+    <div class="dial"><div class="k">E<sub>a</sub> backward</div><div class="v" id="pdB">–</div></div>
+    <div class="dial"><div class="k">Fraction able to react</div><div class="v" id="pdFr">–</div><div class="s">catalysed <span id="pdFrc">–</span></div></div>
+    <div class="dial"><div class="k">Catalyst speed-up</div><div class="v" id="pdUp">–</div></div>
+  </div>
+
+  <div class="grid g21">
+    <div class="card"><h3>Reaction coordinate diagram</h3><canvas id="cvProf" data-aspect="0.62"></canvas>
+      <div class="key"><span><i class="dot" style="background:var(--ink)"></i>uncatalysed</span><span><i class="dot" style="background:var(--amber)"></i>catalysed</span></div></div>
+    <div class="card"><h3>Fraction able to react against temperature</h3><canvas id="cvProfT" data-aspect="0.95"></canvas>
+      <p class="cap">Log scale. Each vertical step is ten times more molecules.</p></div>
+  </div>
+  <div class="observe"><h4>What to notice</h4><ul>
+    <li>Make ΔH positive and the reaction becomes endothermic: products sit above reactants, and the backward barrier is smaller than the forward one.</li>
+    <li>The catalyst lowers both barriers by the same amount, so ΔH and the equilibrium position do not change.</li>
+    <li>Cutting E<sub>a</sub> by 40% can speed a reaction up thousands, even millions, of times. The right-hand graph shows why.</li>
+  </ul></div>
+</section>
+
+<!-- ======================= 03 MAXWELL–BOLTZMANN ======================= -->
+<section class="tab" id="t-mb">
+  <p class="eyebrow">Module 03 · Maxwell–Boltzmann distribution</p>
+  <h2>Energy distribution</h2>
+  <p class="lede">Molecules in a sample do not all have the same energy. Only those in the thin tail beyond E<sub>a</sub> can react, and that tail grows quickly with temperature.</p>
+  <div class="formula"><span class="eq"><i>f</i>(<i>E</i>) = <span class="frac"><span>2</span><span>√π</span></span> (<i>RT</i>)<span class="ex">−<span class="frac"><span>3</span><span>2</span></span></span> √<i>E</i> e<span class="ex">−<span class="frac"><span><i>E</i></span><span><i>RT</i></span></span></span></span>
+    <span class="eq" style="font-size:15px">peak at <i>E</i> = <span class="frac"><span><i>RT</i></span><span>2</span></span> &nbsp; mean energy = <span class="frac"><span>3<i>RT</i></span><span>2</span></span></span></div>
+
+  <div class="controls">
+    <div class="ctl"><label for="mT1">Temperature T<sub>1</sub> (K)</label><input type="range" id="mT1" min="200" max="800" step="5" value="300"><span class="val mono" id="mT1v"></span></div>
+    <div class="ctl"><label for="mT2">Temperature T<sub>2</sub> (K)</label><input type="range" id="mT2" min="200" max="800" step="5" value="350"><span class="val mono" id="mT2v"></span></div>
+    <div class="ctl"><label for="mEa">E<sub>a</sub> (kJ mol⁻¹)</label><input type="range" id="mEa" min="4" max="60" step="1" value="20"><span class="val mono" id="mEav"></span></div>
+    <label class="check"><input type="checkbox" id="mCat"> Catalyst line (E<sub>a</sub> × 0.6)</label>
+  </div>
+
+  <div class="dials mono">
+    <div class="dial"><div class="k">Above E<sub>a</sub> at T<sub>1</sub></div><div class="v" id="mdF1">–</div></div>
+    <div class="dial"><div class="k">Above E<sub>a</sub> at T<sub>2</sub></div><div class="v" id="mdF2">–</div></div>
+    <div class="dial"><div class="k">Ratio T<sub>2</sub> : T<sub>1</sub></div><div class="v" id="mdR">–</div><div class="s" id="mdRs"></div></div>
+    <div class="dial"><div class="k">With catalyst at T<sub>1</sub></div><div class="v" id="mdC">–</div></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><h3>Whole distribution</h3><canvas id="cvMB" data-aspect="0.68"></canvas>
+      <div class="key"><span><i class="dot" style="background:var(--blue)"></i>T<sub>1</sub></span><span><i class="dot" style="background:var(--red)"></i>T<sub>2</sub></span></div></div>
+    <div class="card"><h3>Zoom on the tail beyond E<sub>a</sub></h3><canvas id="cvMBz" data-aspect="0.68"></canvas>
+      <p class="cap">The shaded areas are the molecules that can react. On the full graph they are almost invisible.</p></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Why a 10 °C rise matters</h3>
+    <table class="data mono" id="mbTable"><thead><tr><th>T (K)</th><th>Fraction above E<sub>a</sub></th><th>Compared with first row</th></tr></thead><tbody></tbody></table></div>
+  <div class="observe"><h4>What to notice</h4><ul>
+    <li>Raising T flattens the curve and moves it right. The total area always stays 1, because the number of molecules is fixed.</li>
+    <li>Even when the peak barely moves, the tail beyond E<sub>a</sub> can double. That is the 10 °C rule.</li>
+    <li>The catalyst does not change the curve at all. It moves the E<sub>a</sub> line left.</li>
+  </ul></div>
+</section>
+
+<!-- ======================= 04 RATE LAWS ======================= -->
+<section class="tab" id="t-ratelaw">
+  <p class="eyebrow">Module 04 · Integrated rate equations</p>
+  <h2>Integrated rate laws</h2>
+  <p class="lede">The same reaction seen four ways. Only the correct straight-line plot is straight, which is how order is found from data.</p>
+  <div class="formula" id="rlFormula"></div>
+
+  <div class="controls">
+    <div class="ctl"><label>Order</label><span class="seg" id="rlOrder"><button data-o="0" aria-pressed="false">Zero</button><button data-o="1" aria-pressed="true">First</button><button data-o="2" aria-pressed="false">Second</button></span></div>
+    <div class="ctl"><label for="rlA0">[A]<sub>0</sub> (mol L⁻¹)</label><input type="range" id="rlA0" min="0.2" max="2" step="0.05" value="1"><span class="val mono" id="rlA0v"></span></div>
+    <div class="ctl"><label for="rlK">Rate constant k <span id="rlKu"></span></label><input type="range" id="rlK" min="0.02" max="0.5" step="0.005" value="0.1"><span class="val mono" id="rlKv"></span></div>
+    <label class="check"><input type="checkbox" id="rlCmp"> Compare all three orders</label>
+  </div>
+
+  <div class="dials mono">
+    <div class="dial"><div class="k">1st half-life</div><div class="v" id="rlH1">–</div></div>
+    <div class="dial"><div class="k">2nd half-life</div><div class="v" id="rlH2">–</div></div>
+    <div class="dial"><div class="k">3rd half-life</div><div class="v" id="rlH3">–</div><div class="s" id="rlHs"></div></div>
+    <div class="dial"><div class="k">Time to 90% complete</div><div class="v" id="rlT90">–</div></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><h3>[A] against time</h3><canvas id="cvRL1" data-aspect="0.62"></canvas></div>
+    <div class="card"><h3 id="rlLinT">Straight-line test</h3><canvas id="cvRL3" data-aspect="0.62"></canvas></div>
+    <div class="card"><h3>Rate against [A]</h3><canvas id="cvRL2" data-aspect="0.62"></canvas></div>
+    <div class="card"><h3>Half-life against [A]<sub>0</sub></h3><canvas id="cvRL4" data-aspect="0.62"></canvas></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Sample readings</h3>
+    <table class="data mono" id="rlTable"><thead></thead><tbody></tbody></table></div>
+  <div class="observe"><h4>What to notice</h4><ul>
+    <li>Zero order: half-lives get shorter. First order: they stay equal. Second order: they double.</li>
+    <li>Only first-order half-life is flat against [A]<sub>0</sub>, which is why radioactive decay has a fixed half-life.</li>
+    <li>The rate against [A] graph is flat, straight or curved for orders 0, 1 and 2.</li>
+  </ul></div>
+</section>
+
+<!-- ======================= 05 ORDER DETECTIVE ======================= -->
+<section class="tab" id="t-order">
+  <p class="eyebrow">Module 05 · Finding the order</p>
+  <h2>Order detective</h2>
+  <p class="lede">Two methods chemists actually use. Each round is generated fresh with small random errors, like real measurements.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <h4>Case 1 · From a concentration–time graph</h4>
+      <p style="font-size:13.5px;margin-bottom:10px">Plot [A], ln[A] and 1/[A] against time. Whichever is straight gives the order.</p>
+      <div class="controls" style="border:none;padding:0 0 8px;margin:0">
+        <button class="btn primary" id="gNew">New data</button>
+        <span class="seg" id="gAns"><button data-o="0">Zero</button><button data-o="1">First</button><button data-o="2">Second</button></span>
+        <label class="check"><input type="checkbox" id="gShow"> Show tests</label>
+        <span class="mono" id="gScore" style="font-size:13px">0 / 0</span>
+      </div>
+      <p class="feedback" id="gFeed">Press New data to begin.</p>
+      <canvas id="cvG" data-aspect="0.58"></canvas>
+      <div class="grid g3" id="gMinis" style="margin:10px 0 0;display:none">
+        <div><canvas id="cvG0" data-aspect="0.75"></canvas><p class="cap mono" id="gR0"></p></div>
+        <div><canvas id="cvG1" data-aspect="0.75"></canvas><p class="cap mono" id="gR1"></p></div>
+        <div><canvas id="cvG2" data-aspect="0.75"></canvas><p class="cap mono" id="gR2"></p></div>
+      </div>
+    </div>
+    <div class="card">
+      <h4>Case 2 · From initial rates</h4>
+      <p style="font-size:13.5px;margin-bottom:10px">rate = k[A]<sup>m</sup>[B]<sup>n</sup>. Compare experiments where only one concentration changes.</p>
+      <div class="controls" style="border:none;padding:0 0 8px;margin:0">
+        <button class="btn primary" id="iNew">New experiment</button>
+        <div class="ctl"><label>m (order in A)</label><span class="seg" id="iM"><button data-o="0">0</button><button data-o="1">1</button><button data-o="2">2</button></span></div>
+        <div class="ctl"><label>n (order in B)</label><span class="seg" id="iN"><button data-o="0">0</button><button data-o="1">1</button><button data-o="2">2</button></span></div>
+        <button class="btn" id="iCheck">Check</button>
+        <span class="mono" id="iScore" style="font-size:13px">0 / 0</span>
+      </div>
+      <table class="data mono" id="iTable"><thead><tr><th>Exp.</th><th>[A] (mol L⁻¹)</th><th>[B] (mol L⁻¹)</th><th>Initial rate (mol L⁻¹ s⁻¹)</th></tr></thead><tbody></tbody></table>
+      <p class="feedback" id="iFeed">Press New experiment to begin.</p>
+      <div class="steps" id="iSteps" style="display:none"></div>
+    </div>
+  </div>
+  <div class="observe"><h4>What to notice</h4><ul>
+    <li>Curves of different order can look alike by eye. The straight-line test tells them apart clearly (R² closest to 1).</li>
+    <li>In the initial-rates table, if doubling [A] multiplies the rate by 2<sup>m</sup>, then m is the order in A.</li>
+  </ul></div>
+</section>
+
+<!-- ======================= 06 ARRHENIUS ======================= -->
+<section class="tab" id="t-arr">
+  <p class="eyebrow">Module 06 · Effect of temperature</p>
+  <h2>Arrhenius explorer</h2>
+  <p class="lede">Pin points at several temperatures, then read the activation energy back from the slope of ln k against 1/T. This is the same analysis used on the experiment.</p>
+  <div class="formula"><span class="eq"><i>k</i> = A e<span class="ex">−<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>RT</i></span></span></span></span><span class="eq">ln <i>k</i> = ln A − <span class="frac"><span><i>E</i><sub>a</sub></span><span><i>RT</i></span></span></span>
+    <span class="note">A = 1.0 × 10¹¹ s⁻¹, R = 8.314 J K⁻¹ mol⁻¹</span></div>
+
+  <div class="controls">
+    <div class="ctl"><label for="aT">Temperature (K)</label><input type="range" id="aT" min="250" max="450" step="2" value="300"><span class="val mono" id="aTv"></span></div>
+    <div class="ctl"><label for="aEa">E<sub>a</sub> (kJ mol⁻¹)</label><input type="range" id="aEa" min="20" max="120" step="1" value="60"><span class="val mono" id="aEav"></span></div>
+    <label class="check"><input type="checkbox" id="aCat"> Catalyst (E<sub>a</sub> × 0.6)</label>
+    <button class="btn primary" id="aPin">Pin this point</button>
+    <button class="btn" id="aAuto">Pin 6 points</button>
+    <button class="btn" id="aClear">Clear</button>
+  </div>
+
+  <div class="dials mono">
+    <div class="dial"><div class="k">k at T</div><div class="v" id="adK">–</div></div>
+    <div class="dial"><div class="k">k at T + 10 K</div><div class="v" id="adK10">–</div><div class="s" id="adCoef"></div></div>
+    <div class="dial"><div class="k">With catalyst</div><div class="v" id="adKc">–</div><div class="s" id="adKcs"></div></div>
+    <div class="dial"><div class="k">E<sub>a</sub> from your points</div><div class="v" id="adEa">–</div><div class="s" id="adEas"></div></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><h3>k against temperature</h3><canvas id="cvA1" data-aspect="0.68"></canvas>
+      <p class="cap">Exponential rise. The ring marks the current temperature.</p></div>
+    <div class="card"><h3>ln k against 1/T</h3><canvas id="cvA2" data-aspect="0.68"></canvas>
+      <p class="cap">Straight line with slope −E<sub>a</sub>/R. Dashed: catalysed reaction.</p></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Pinned points</h3>
+    <div class="scroll"><table class="data mono" id="aTable"><thead><tr><th>T (K)</th><th>1/T (K⁻¹)</th><th>k (s⁻¹)</th><th>ln k</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="observe"><h4>What to notice</h4><ul>
+    <li>A larger E<sub>a</sub> gives a steeper line: the reaction is more sensitive to temperature.</li>
+    <li>The temperature coefficient is close to 2 for E<sub>a</sub> around 50 kJ mol⁻¹ near room temperature.</li>
+    <li>The catalysed line is shallower and higher: faster at every temperature.</li>
+  </ul></div>
+</section>
+
+<!-- ======================= 07 DISAPPEARING CROSS ======================= -->
+<section class="tab" id="t-cross">
+  <p class="eyebrow">Module 07 · Virtual experiment</p>
+  <h2>Disappearing cross</h2>
+  <p class="lede">Sodium thiosulphate and hydrochloric acid produce a fine cloud of sulphur. Time how long it takes for a cross under the flask to vanish.
+    A shorter time means a faster reaction, so 1/t is used as a measure of rate.</p>
+  <div class="formula"><span class="eq">Na<sub>2</sub>S<sub>2</sub>O<sub>3</sub> + 2HCl → 2NaCl + SO<sub>2</sub> + S↓ + H<sub>2</sub>O</span>
+    <span class="note">50 mL thiosulphate + 5 mL of 1 M HCl in each run</span></div>
+
+  <div class="controls">
+    <div class="ctl"><label for="xT">Temperature (°C)</label><input type="range" id="xT" min="10" max="80" step="1" value="24"><span class="val mono" id="xTv"></span></div>
+    <div class="ctl"><label for="xC">[Na<sub>2</sub>S<sub>2</sub>O<sub>3</sub>] (mol L⁻¹)</label><input type="range" id="xC" min="0.02" max="0.25" step="0.01" value="0.05"><span class="val mono" id="xCv"></span></div>
+    <label class="check"><input type="checkbox" id="xAuto" checked> Stop automatically</label>
+    <button class="btn primary" id="xRun">Add acid and start</button>
+    <button class="btn" id="xStop" disabled>Cross gone, stop</button>
+    <div class="ctl"><label for="xCal">Calibration: time at 20 °C with 0.10 M (s)</label><input type="range" id="xCal" min="30" max="400" step="1" value="90"><span class="val mono" id="xCalv"></span></div>
+    <label class="check"><input type="checkbox" id="xLab"> Show my laboratory readings</label>
+    <button class="btn" id="xFitA">Calibrate to lab Part A</button>
+    <button class="btn" id="xFitB">Calibrate to lab Part B</button>
+  </div>
+
+  <div class="grid g21">
+    <div class="card" style="display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:16px;align-items:center">
+      <div><h3>View from above the flask</h3><canvas id="cvBeaker" data-aspect="0.82"></canvas><p class="cap" id="xState" style="text-align:center">Clear solution. Press start to add the acid.</p></div>
+      <div>
+        <h3>Stopwatch</h3>
+        <div class="watch mono" id="xWatch">0.0<small>s</small></div>
+        <p class="cap" id="xLapse">Time-lapse playback</p>
+        <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px">
+          <button class="btn" id="xSeriesT">Run temperature series</button>
+          <button class="btn" id="xSeriesC">Run concentration series</button>
+          <button class="btn" id="xClear">Clear results</button>
+        </div>
+      </div>
+    </div>
+    <div class="card"><h3>Results</h3>
+      <div class="scroll"><table class="data mono" id="xTable"><thead><tr><th>Run</th><th>T (°C)</th><th>[S₂O₃²⁻]</th><th>t (s)</th><th>1/t (s⁻¹)</th></tr></thead><tbody></tbody></table></div>
+      <div class="dials mono" style="margin:12px 0 0">
+        <div class="dial"><div class="k">E<sub>a</sub> from results</div><div class="v" id="xEa">–</div><div class="s" id="xEas"></div></div>
+        <div class="dial"><div class="k">Order in S₂O₃²⁻</div><div class="v" id="xOrd">–</div><div class="s" id="xOrds"></div></div>
+      </div>
+      <div class="dials mono" id="xLabDials" style="margin:12px 0 0;display:none">
+        <div class="dial"><div class="k">Laboratory E<sub>a</sub></div><div class="v" id="xLabEa" style="color:var(--red)">–</div><div class="s">8 runs, 0.05 M</div></div>
+        <div class="dial"><div class="k">Laboratory order</div><div class="v" id="xLabOrd" style="color:var(--red)">–</div><div class="s">5 runs at 25 °C</div></div>
+      </div></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Rate against temperature</h3><canvas id="cvX1" data-aspect="0.78"></canvas></div>
+    <div class="card"><h3>ln(1/t) against 1/T</h3><canvas id="cvX2" data-aspect="0.78"></canvas></div>
+    <div class="card"><h3>Rate against concentration</h3><canvas id="cvX3" data-aspect="0.78"></canvas></div>
+  </div>
+  <div class="observe"><h4>What to notice</h4><ul>
+    <li>Each 10 °C rise roughly halves the time, the 10 °C rule in action.</li>
+    <li>The Arrhenius plot of the results is a straight line, and its slope gives the activation energy, about 50 kJ mol⁻¹ in this model.</li>
+    <li>Rate against concentration is a straight line through the origin, so the reaction is first order in thiosulphate.</li>
+    <li>Untick “Stop automatically” and time it yourself. Human reaction time is a real source of error in the lab.</li>
+    <li>Tick “Show my laboratory readings” to see the school laboratory results in red (0.25 M stock thiosulphate, 1 M HCl). The calibration slider sets the absolute time, which depends on the flask, the depth of liquid and the cross. It does not change the activation energy or the order.</li>
+  </ul></div>
+</section>
+
+<footer>Runs offline in any browser · single file, no internet needed · all graphs are computed live from the equations or from the particle model</footer>
+</main>
+</div>
+
+<!-- ==================================================================
+     CORE: chemistry, maths and drawing. Pure functions, no page access.
+     ================================================================== -->
+<script id="core">
+"use strict";
+const R_GAS = 8.314;
+const COL = { ink:"#15171c", muted:"#646c79", hair:"#e4e7ec", grid:"#eef0f3", blue:"#2457d6",
+  teal:"#0f9d8a", amber:"#de8519", red:"#c8372d", violet:"#6d4fc2" };
+
+/* ---------- maths ---------- */
+function gauss(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function linreg(xs, ys){
+  const n=xs.length; let sx=0,sy=0,sxx=0,sxy=0;
+  for(let i=0;i<n;i++){ sx+=xs[i]; sy+=ys[i]; sxx+=xs[i]*xs[i]; sxy+=xs[i]*ys[i]; }
+  const m=(n*sxy-sx*sy)/(n*sxx-sx*sx), b=(sy-m*sx)/n, yb=sy/n;
+  let res=0,tot=0; for(let i=0;i<n;i++){ const f=m*xs[i]+b; res+=(ys[i]-f)**2; tot+=(ys[i]-yb)**2; }
+  return { m, b, r2: tot===0 ? 1 : 1-res/tot };
+}
+function erfc(x){ // Numerical Recipes erfcc, fractional error < 1.2e-7
+  const z=Math.abs(x), t=1/(1+0.5*z);
+  const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+
+    t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return x>=0 ? r : 2-r;
+}
+
+/* ---------- formatting ---------- */
+const SUP = {"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+function sup(n){ return String(n).split("").map(c=>SUP[c]||c).join(""); }
+function sci(x, dp=2){
+  if(!isFinite(x)) return "–"; if(x===0) return "0";
+  let e=Math.floor(Math.log10(Math.abs(x))), m=x/10**e;
+  if(Math.abs(+m.toFixed(dp))>=10){ m/=10; e+=1; }
+  return m.toFixed(dp)+"×10"+sup(e);
+}
+function fmtSig(x, s=3){
+  if(!isFinite(x)) return "–"; if(x===0) return "0";
+  const a=Math.abs(x); if(a>=1e5||a<1e-3) return sci(x, s-1);
+  const d=Math.max(0, s-1-Math.floor(Math.log10(a))); return x.toFixed(Math.min(d,6));
+}
+const SUPINV={"⁻":"−","⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9"};
+function supHTML(t){ return String(t).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m=>"<sup>"+m.split("").map(c=>SUPINV[c]).join("")+"</sup>"); }
+function kUnitsP(p){ // units of k for overall order p
+  if(p===1) return "s⁻¹"; if(p===0) return "mol L⁻¹ s⁻¹";
+  const e=p-1; return "L"+(e===1?"":sup(e))+" mol"+sup(-e)+" s⁻¹";
+}
+function fmtNum(x){ // for very small/large probabilities
+  if(!isFinite(x)) return "–"; if(x===0) return "0";
+  return (Math.abs(x)<0.001||Math.abs(x)>=1e5) ? sci(x,2) : fmtSig(x,3);
+}
+
+/* ---------- axis ticks ---------- */
+function niceStep(range, count){
+  const raw=range/count, p=10**Math.floor(Math.log10(raw)), f=raw/p;
+  return (f<1.5?1:f<3?2:f<7?5:10)*p;
+}
+function niceTicks(lo, hi, count=5){
+  const step=niceStep(hi-lo, count), out=[];
+  for(let v=Math.ceil(lo/step-1e-9)*step; v<=hi+step*1e-9; v+=step) out.push(+v.toPrecision(12));
+  return { ticks: out, step };
+}
+function fmtTick(v, step){
+  if(Math.abs(v)<step*1e-6) return "0";
+  const a=Math.abs(v); if(a>=1e5||a<1e-3) return sci(v,1);
+  const d=Math.max(0,-Math.floor(Math.log10(step)+1e-9)); return v.toFixed(Math.min(d,6));
+}
+
+/* ---------- 01 particle model ---------- */
+/* 2D hard discs, unit mass, k_B = 1. Velocity components ~ N(0, √T). Species: 0 = A, 1 = B,
+   2 = product. An A–B collision reacts when ¼(v_rel·n̂)² ≥ Ea (relative KE along the line of
+   centres); for collision-selected pairs this fraction is exactly e^(−Ea/T). */
+class Box {
+  constructor(w, h, o={}){
+    this.w=w; this.h=h; this.r=o.r||5; this.T=o.T||300; this.Ea=o.Ea??350;
+    this.cat=!!o.cat; this.transform=o.transform!==false; this.parity=false;
+    this.bath=o.bath??(this.transform?2:0); // solvent heat bath: velocity refreshes per particle per second
+    this.setup(o.nA??70, o.nB??70);
+  }
+  setup(nA, nB){
+    this.parts=[]; this.t=0;
+    for(let i=0;i<nA;i++) this.parts.push(this.make(0));
+    for(let i=0;i<nB;i++) this.parts.push(this.make(1));
+    // rescale so the mean kinetic energy is exactly T (2D, k_B = 1): removes run-to-run temperature noise
+    const n=this.parts.length; if(n){ const ke=this.parts.reduce((s,p)=>s+0.5*(p.vx*p.vx+p.vy*p.vy),0)/n;
+      const f=Math.sqrt(this.T/ke); for(const p of this.parts){ p.vx*=f; p.vy*=f; } }
+  }
+  make(s){ const r=this.r, sd=Math.sqrt(this.T);
+    return { x:r+Math.random()*(this.w-2*r), y:r+Math.random()*(this.h-2*r), vx:gauss()*sd, vy:gauss()*sd, s }; }
+  setT(T){ const f=Math.sqrt(T/this.T); for(const p of this.parts){ p.vx*=f; p.vy*=f; } this.T=T; }
+  EaEff(){ return this.cat ? this.Ea*0.5 : this.Ea; }
+  count(s){ let c=0; for(const p of this.parts) if(p.s===s) c++; return c; }
+  step(dt){
+    const out={ coll:0, ab:0, eff:0, sites:[] };
+    for(let k=0;k<2;k++) this.sub(dt/2, out);
+    if(this.bath>0){ // Andersen bath: a few particles per step get a fresh Maxwell–Boltzmann velocity,
+      const pr=this.bath*dt, sd=Math.sqrt(this.T); // as solvent collisions would give them
+      for(const p of this.parts) if(Math.random()<pr){ p.vx=gauss()*sd; p.vy=gauss()*sd; }
+    }
+    this.t+=dt; return out;
+  }
+  sub(dt, out){
+    const r=this.r, d2=4*r*r, ps=this.parts, n=ps.length, Ea=this.EaEff();
+    this.parity=!this.parity;
+    for(const p of ps){
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+      if(p.x<r){p.x=r;p.vx=Math.abs(p.vx);} if(p.x>this.w-r){p.x=this.w-r;p.vx=-Math.abs(p.vx);}
+      if(p.y<r){p.y=r;p.vy=Math.abs(p.vy);} if(p.y>this.h-r){p.y=this.h-r;p.vy=-Math.abs(p.vy);}
+    }
+    for(let ii=0;ii<n;ii++){
+      const i=this.parity?ii:n-1-ii, a=ps[i];
+      for(let jj=ii+1;jj<n;jj++){
+        const j=this.parity?jj:n-1-jj, b=ps[j];
+        const dx=b.x-a.x, dy=b.y-a.y, dd=dx*dx+dy*dy;
+        if(dd>=d2||dd===0) continue;
+        const dist=Math.sqrt(dd), nx=dx/dist, ny=dy/dist;
+        const rvn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+        if(rvn<=0) continue;
+        out.coll++;
+        if((a.s===0&&b.s===1)||(a.s===1&&b.s===0)){
+          out.ab++;
+          if(0.25*rvn*rvn>=Ea){
+            out.eff++; out.sites.push({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+            if(this.transform){ a.s=2; b.s=2; }
+          }
+        }
+        a.vx-=rvn*nx; a.vy-=rvn*ny; b.vx+=rvn*nx; b.vy+=rvn*ny;
+        const push=(2*r-dist)/2; a.x-=nx*push; a.y-=ny*push; b.x+=nx*push; b.y+=ny*push;
+      }
+    }
+  }
+}
+/* initial rate: reactions per second at fixed composition (no depletion) */
+function measureRate(nA, nB, T, Ea, cat=false, steps=600){
+  const box=new Box(600, 380, { nA, nB, T, Ea, cat, transform:false });
+  const dt=4/60; // 0.6 px per half-step at T=300, far below the particle radius
+  let eff=0; for(let i=0;i<steps;i++) eff+=box.step(dt).eff;
+  return eff/(steps*dt);
+}
+function rayleighPdf(v, T){ return (v/T)*Math.exp(-v*v/(2*T)); }
+
+/* ---------- 02 energy profile ---------- */
+function smooth(t){ t=Math.min(1,Math.max(0,t)); return t*t*(3-2*t); }
+function profileE(x, Ea, dH){
+  const peak=Math.max(Ea, dH+2, 2);
+  if(x<=0.12) return 0; if(x>=0.88) return dH;
+  return x<=0.5 ? peak*smooth((x-0.12)/0.38) : peak+(dH-peak)*smooth((x-0.5)/0.38);
+}
+function boltz(EaKJ, T){ return Math.exp(-EaKJ*1000/(R_GAS*T)); }
+
+/* ---------- 03 Maxwell–Boltzmann (3D, energy form, kJ/mol) ---------- */
+function mbPdf(E, RT){ return E<=0 ? 0 : 2/Math.sqrt(Math.PI)*Math.pow(RT,-1.5)*Math.sqrt(E)*Math.exp(-E/RT); }
+function fracAbove(Ea, RT){ const x=Ea/RT; return erfc(Math.sqrt(x))+2*Math.sqrt(x/Math.PI)*Math.exp(-x); }
+function RTkJ(T){ return R_GAS*T/1000; }
+
+/* ---------- 04 integrated rate laws ---------- */
+function concAt(o, A0, k, t){
+  if(o===0) return Math.max(A0-k*t, 0);
+  if(o===1) return A0*Math.exp(-k*t);
+  return A0/(1+A0*k*t);
+}
+function rateOf(o, k, A){ return k*Math.pow(A,o); }
+function halfLives(o, A0, k){
+  return [2,4,8].map(f => o===0 ? A0*(1-1/f)/k : o===1 ? Math.log(f)/k : (f-1)/(k*A0));
+}
+function halfLife(o, A0, k){ return halfLives(o, A0, k)[0]; }
+function timeToFraction(o, A0, k, left){ // time until [A] = left × A0
+  return o===0 ? A0*(1-left)/k : o===1 ? Math.log(1/left)/k : (1/left-1)/(k*A0);
+}
+function tEnd(o, A0, k){ return o===0 ? A0/k : o===1 ? 4*Math.LN2/k : 15/(k*A0); }
+function kUnits(o){ return o===0?"mol L⁻¹ s⁻¹":o===1?"s⁻¹":"L mol⁻¹ s⁻¹"; }
+
+/* ---------- 05 order detective ---------- */
+function genDataset(){
+  const order=Math.floor(Math.random()*3), A0=0.8+Math.random()*0.8, tMax=100, depth=0.15;
+  const k = order===0 ? (1-depth)*A0/tMax : order===1 ? Math.log(1/depth)/tMax : (1/depth-1)/(A0*tMax);
+  const ts=[], As=[];
+  for(let i=0;i<12;i++){ const t=i*tMax/11; ts.push(t);
+    As.push(Math.max(concAt(order,A0,k,t)*(1+0.025*gauss()), 0.02)); }
+  return { order, A0, k, ts, As };
+}
+function classifyOrder(ts, As){
+  const r2s=[linreg(ts,As).r2, linreg(ts,As.map(Math.log)).r2, linreg(ts,As.map(a=>1/a)).r2];
+  let best=0; for(let i=1;i<3;i++) if(r2s[i]>r2s[best]) best=i;
+  return { best, r2s };
+}
+function genInitialRates(){
+  const m=Math.floor(Math.random()*3), n=Math.floor(Math.random()*3);
+  const k=+(0.05+Math.random()*0.45).toFixed(3), a=0.10, b=0.10;
+  const rows=[[a,b],[2*a,b],[a,2*b],[3*a,2*b]].map(([A,B])=>({ A, B, rate:k*A**m*B**n*(1+0.01*gauss()) }));
+  return { m, n, k, rows };
+}
+function orderFromRatio(r1, r2, factor){ return Math.log(r2/r1)/Math.log(factor); }
+
+/* ---------- 06 Arrhenius ---------- */
+const ARR_A=1e11;
+function arrK(EaKJ, T){ return ARR_A*Math.exp(-EaKJ*1000/(R_GAS*T)); }
+function fitEa(Ts, ks){ const f=linreg(Ts.map(T=>1/T), ks.map(Math.log)); return { EaKJ:-f.m*R_GAS/1000, fit:f }; }
+function eaFromTwo(k1, T1, k2, T2){ return R_GAS*Math.log(k2/k1)/(1/T1-1/T2)/1000; }
+function rateRatio(EaKJ, T1, T2){ return Math.exp(EaKJ*1000/R_GAS*(1/T1-1/T2)); }
+
+/* ---------- 07 disappearing cross model ---------- */
+/* time for the cross to vanish ∝ 1/(k[S2O3]); k follows Arrhenius. Calibrated to ~90 s at
+   20 °C with 0.10 M thiosulphate, a typical classroom value. */
+const CROSS = { Ea:52, t20:90 };
+/* laboratory readings (12 Dec 2026). Part A: 10 mL of 0.25 M thiosulphate + 40 mL water + 5 mL 1 M HCl,
+   [temperature °C, time s]. Part B at 25 °C: 0.25 M thiosulphate diluted to 100 mL + 5 mL 1 M HCl,
+   [concentration mol/L, time s]. */
+const LAB = { A:{ c:0.05, runs:[[24,514.8],[30,276],[35,187.2],[40,142.8],[50,60],[60,49.8],[70,36.6],[80,18.6]] },
+              B:{ T:25, runs:[[0.25,20.10],[0.20,23.85],[0.15,41.56],[0.10,48.32],[0.05,91.20]] } };
+function labScale(part){ // geometric mean of (laboratory time / model time) for one part
+  const rs=LAB[part].runs; let sum=0;
+  for(const r of rs) sum+=Math.log(r[1]/(part==="A" ? crossTime(r[0],LAB.A.c) : crossTime(LAB.B.T,r[0])));
+  return Math.exp(sum/rs.length);
+}
+function crossTime(Tc, c){
+  const T=Tc+273.15;
+  return CROSS.t20*(0.10/c)*Math.exp(CROSS.Ea*1000/R_GAS*(1/T-1/293.15));
+}
+
+/* ================= drawing ================= */
+function chart(ctx, w, h, spec){
+  ctx.clearRect(0,0,w,h);
+  const pad={ l:spec.padL||52, r:spec.padR||12, t:spec.padT||12, b:38 };
+  const xs=[], ys=[];
+  for(const s of spec.series||[]) for(const p of s.pts){ if(isFinite(p[0])&&isFinite(p[1])){ xs.push(p[0]); ys.push(p[1]); if(s.base!=null) ys.push(s.base); } }
+  const X_=spec.x||{}, Y_=spec.y||{};
+  let x0=X_.min??(xs.length?Math.min(...xs):0), x1=X_.max??(xs.length?Math.max(...xs):1);
+  let y0=Y_.min??(ys.length?Math.min(...ys):0), y1=Y_.max??(ys.length?Math.max(...ys):1);
+  if(x1<=x0){ x1=x0+(Math.abs(x0)||1); }
+  if(y1<=y0){ const d=Math.abs(y0)||1; if(Y_.min==null) y0-=d*0.5; y1=y0+d; }
+  if(Y_.max==null){ y1+=(y1-y0)*0.06; }
+  if(Y_.min==null && Y_.zero!==true && y0!==0){ y0-=(y1-y0)*0.06; }
+  const ty=niceTicks(y0,y1,Y_.count||5); if(Y_.max==null&&ty.ticks.length) y1=Math.max(y1, ty.ticks.at(-1));
+  if(Y_.min==null&&ty.ticks.length) y0=Math.min(y0, ty.ticks[0]);
+  const tx=niceTicks(x0,x1,X_.count||5);
+  const pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
+  const X=x=>pad.l+(x-x0)/(x1-x0)*pw, Y=y=>pad.t+ph-(y-y0)/(y1-y0)*ph;
+  ctx.font="11px system-ui, sans-serif"; ctx.lineWidth=1;
+  ctx.strokeStyle=COL.grid; ctx.beginPath();
+  const yt=niceTicks(y0,y1,Y_.count||5);
+  for(const t of yt.ticks){ ctx.moveTo(pad.l,Y(t)); ctx.lineTo(w-pad.r,Y(t)); }
+  for(const t of tx.ticks){ ctx.moveTo(X(t),pad.t); ctx.lineTo(X(t),pad.t+ph); }
+  ctx.stroke();
+  ctx.fillStyle=COL.muted; ctx.textAlign="right"; ctx.textBaseline="middle";
+  for(const t of yt.ticks) ctx.fillText(Y_.fmt?Y_.fmt(t):fmtTick(t,yt.step), pad.l-6, Y(t));
+  ctx.textAlign="center"; ctx.textBaseline="top";
+  let lastX=-1e9;
+  for(const t of tx.ticks){ const lab=X_.fmt?X_.fmt(t):fmtTick(t,tx.step), wd=ctx.measureText(lab).width, px=Math.min(X(t), w-wd/2-1);
+    if(px-wd/2>lastX+4){ ctx.fillText(lab, px, pad.t+ph+5); lastX=px+wd/2; } }
+  ctx.save(); ctx.beginPath(); ctx.rect(pad.l,pad.t-1,pw,ph+2); ctx.clip();
+  for(const s of spec.series||[]){
+    const col=s.color||COL.blue;
+    if(s.kind==="area"){
+      ctx.fillStyle=s.fill||col; ctx.globalAlpha=s.alpha??0.18; ctx.beginPath();
+      const pts=s.pts.filter(p=>isFinite(p[1])); if(!pts.length){ ctx.globalAlpha=1; continue; }
+      ctx.moveTo(X(pts[0][0]),Y(s.base??0)); for(const p of pts) ctx.lineTo(X(p[0]),Y(p[1]));
+      ctx.lineTo(X(pts.at(-1)[0]),Y(s.base??0)); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1;
+    } else if(s.kind==="bars"){
+      for(const p of s.pts){ const bx0=X(p[0]-s.bw/2), bx1=X(p[0]+s.bw/2), by=Y(p[1]);
+        ctx.fillStyle=(s.colorFn?s.colorFn(p):col); ctx.fillRect(bx0+0.5, by, Math.max(bx1-bx0-1,1), Y(0)-by); }
+    } else if(s.kind==="scatter"){
+      ctx.fillStyle=col; for(const p of s.pts){ if(!isFinite(p[1])) continue; ctx.beginPath(); ctx.arc(X(p[0]),Y(p[1]),s.r||3.5,0,2*Math.PI); ctx.fill(); }
+    } else {
+      ctx.strokeStyle=col; ctx.lineWidth=s.width||1.8; ctx.setLineDash(s.dash||[]); ctx.beginPath();
+      let on=false; for(const p of s.pts){ if(!isFinite(p[1])){ on=false; continue; }
+        if(on) ctx.lineTo(X(p[0]),Y(p[1])); else { ctx.moveTo(X(p[0]),Y(p[1])); on=true; } }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  for(const v of spec.vlines||[]){ if(v.x<x0||v.x>x1) continue;
+    ctx.strokeStyle=v.color||COL.ink; ctx.lineWidth=v.width||1; ctx.setLineDash(v.dash||[4,3]);
+    ctx.beginPath(); ctx.moveTo(X(v.x),pad.t); ctx.lineTo(X(v.x),pad.t+ph); ctx.stroke(); ctx.setLineDash([]);
+    if(v.label){ ctx.fillStyle=v.color||COL.ink; ctx.textAlign=v.align||"left"; ctx.textBaseline="top";
+      ctx.fillText(v.label, X(v.x)+(v.align==="right"?-4:4), pad.t+3+(v.dy||0)); } }
+  for(const r of spec.rings||[]){ ctx.strokeStyle=r.color||COL.ink; ctx.lineWidth=1.4; ctx.beginPath();
+    ctx.arc(X(r.x),Y(r.y),r.r||6,0,2*Math.PI); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle=COL.ink; ctx.lineWidth=1; ctx.beginPath();
+  ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,pad.t+ph); ctx.lineTo(w-pad.r,pad.t+ph); ctx.stroke();
+  ctx.fillStyle=COL.muted; ctx.font="11.5px system-ui, sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="bottom"; ctx.fillText(X_.label||"", pad.l+pw/2, h-2);
+  ctx.save(); ctx.translate(12, pad.t+ph/2); ctx.rotate(-Math.PI/2); ctx.textBaseline="middle";
+  ctx.fillText(Y_.label||"",0,0); ctx.restore();
+  if(spec.legend&&spec.legend.length){
+    ctx.font="11px system-ui, sans-serif"; ctx.textAlign="left"; ctx.textBaseline="middle";
+    let ly=pad.t+10; const lx=spec.legendLeft? pad.l+10 : w-pad.r-8-Math.max(...spec.legend.map(l=>ctx.measureText(l.label).width))-18;
+    for(const l of spec.legend){ ctx.fillStyle="rgba(255,255,255,.85)"; ctx.fillRect(lx-4,ly-8,ctx.measureText(l.label).width+26,16);
+      ctx.strokeStyle=l.color; ctx.lineWidth=2.2; ctx.setLineDash(l.dash||[]); ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx+13,ly); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle=COL.ink; ctx.fillText(l.label, lx+18, ly); ly+=16; }
+  }
+  return { X, Y, pad, x0, x1, y0, y1, pw, ph };
+}
+
+function drawBox(ctx, w, h, box, flashes){
+  ctx.clearRect(0,0,w,h);
+  const sc=w/box.w; ctx.save(); ctx.scale(sc, sc);
+  ctx.fillStyle="#fbfcfd"; ctx.fillRect(0,0,box.w,box.h);
+  const cols=[COL.blue, COL.teal, COL.amber];
+  for(const p of box.parts){ ctx.fillStyle=cols[p.s]; ctx.beginPath(); ctx.arc(p.x,p.y,box.r,0,2*Math.PI); ctx.fill(); }
+  ctx.lineWidth=1.6;
+  for(const f of flashes){ ctx.strokeStyle="rgba(222,133,25,"+(0.8*(1-f.age)).toFixed(3)+")";
+    ctx.beginPath(); ctx.arc(f.x,f.y,7+22*f.age,0,2*Math.PI); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle=COL.hair; ctx.lineWidth=1; ctx.strokeRect(0.5,0.5,w-1,h-1);
+}
+
+function drawProfile(ctx, w, h, st){
+  const Ea=Math.max(st.Ea, st.dH+2, 2), EaC=Math.max(st.Ea*0.6, st.dH+2, 2);
+  const pts=[], ptsC=[];
+  for(let i=0;i<=200;i++){ const x=i/200; pts.push([x, profileE(x, st.Ea, st.dH)]); ptsC.push([x, profileE(x, st.Ea*0.6, st.dH)]); }
+  const lo=Math.min(0, st.dH), hi=Ea;
+  const series=[{ kind:"line", pts, color:COL.ink, width:2.2 }];
+  if(st.cat) series.push({ kind:"line", pts:ptsC, color:COL.amber, width:2, dash:[6,4] });
+  const f=chart(ctx, w, h, { series, x:{min:0,max:1,label:"reaction progress", fmt:()=>"" , count:4},
+    y:{ min:lo-25-(hi-lo)*0.08, max:hi+(hi-lo)*0.22+12, label:"energy (kJ mol⁻¹)" } });
+  const { X, Y } = f;
+  const arrow=(x, ya, yb, col, label, side)=>{
+    ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.moveTo(X(x),Y(ya)); ctx.lineTo(X(x),Y(yb)); ctx.stroke();
+    const dir=Y(yb)<Y(ya)?1:-1, ay=Y(yb);
+    if(Math.abs(Y(yb)-Y(ya))>8){ ctx.beginPath(); ctx.moveTo(X(x),ay); ctx.lineTo(X(x)-4,ay+6*dir); ctx.lineTo(X(x)+4,ay+6*dir); ctx.closePath(); ctx.fill(); }
+    ctx.font="12px system-ui, sans-serif"; ctx.textBaseline="middle"; ctx.textAlign=side==="left"?"right":"left";
+    ctx.fillText(label, X(x)+(side==="left"?-6:6), (Y(ya)+Y(yb))/2);
+  };
+  ctx.setLineDash([3,3]); ctx.strokeStyle="#b8bec8"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(X(0.12),Y(0)); ctx.lineTo(X(0.5),Y(0)); ctx.moveTo(X(0.5),Y(st.dH)); ctx.lineTo(X(0.97),Y(st.dH));
+  ctx.moveTo(X(0.32),Y(Ea)); ctx.lineTo(X(0.68),Y(Ea)); ctx.stroke(); ctx.setLineDash([]);
+  arrow(0.30, 0, Ea, COL.blue, "Eₐ forward "+Math.round(Ea), "left");
+  arrow(0.70, st.dH, Ea, COL.violet, "Eₐ backward "+Math.round(Ea-st.dH), "right");
+  arrow(0.94, 0, st.dH, st.dH<0?COL.teal:COL.red, "ΔH "+(st.dH>0?"+":"")+Math.round(st.dH), "left");
+  if(st.cat) { ctx.fillStyle=COL.amber; ctx.font="12px system-ui, sans-serif"; ctx.textAlign="center"; ctx.textBaseline="bottom";
+    ctx.fillText("catalysed "+Math.round(EaC), X(0.5), Y(EaC)-4); }
+  ctx.fillStyle=COL.ink; ctx.font="12.5px system-ui, sans-serif"; ctx.textAlign="center"; ctx.textBaseline="top";
+  ctx.fillText("reactants", X(0.07), Y(0)+6); ctx.fillText("products", X(0.93)-6+(st.dH<0?0:0), Y(st.dH)+6+ (Math.abs(st.dH)<18?14:0));
+  ctx.textBaseline="bottom"; ctx.fillText("activated complex", X(0.5), Y(Ea)-(st.cat&&Ea-EaC<14?20:6));
+  if(st.ball!=null){ const bx=st.ball; ctx.fillStyle=COL.blue; ctx.beginPath(); ctx.arc(X(bx), Y(profileE(bx, st.Ea, st.dH))-7, 6, 0, 2*Math.PI); ctx.fill(); }
+  return f;
+}
+
+function drawBeaker(ctx, w, h, opacity){
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)*0.40;
+  ctx.fillStyle="#fbfaf6"; ctx.fillRect(cx-R*1.18, cy-R*1.18, R*2.36, R*2.36);
+  ctx.strokeStyle="#e2dfd6"; ctx.strokeRect(cx-R*1.18+0.5, cy-R*1.18+0.5, R*2.36, R*2.36);
+  const crossA=Math.max(0, 1-opacity/0.93);
+  ctx.save(); ctx.lineCap="round"; ctx.strokeStyle="rgba(21,23,28,"+crossA.toFixed(3)+")"; ctx.lineWidth=R*0.13;
+  ctx.beginPath(); ctx.moveTo(cx-R*0.55,cy-R*0.55); ctx.lineTo(cx+R*0.55,cy+R*0.55);
+  ctx.moveTo(cx+R*0.55,cy-R*0.55); ctx.lineTo(cx-R*0.55,cy+R*0.55); ctx.stroke(); ctx.restore();
+  const g=ctx.createRadialGradient(cx-R*0.25, cy-R*0.3, R*0.1, cx, cy, R);
+  const a=Math.min(1, opacity)*0.97;
+  g.addColorStop(0, "rgba(247,240,200,"+(a*0.92).toFixed(3)+")"); g.addColorStop(1, "rgba(232,221,160,"+a.toFixed(3)+")");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI); ctx.fill();
+  ctx.strokeStyle="rgba(120,140,160,.55)"; ctx.lineWidth=R*0.05; ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI); ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=R*0.035; ctx.beginPath(); ctx.arc(cx,cy,R*0.86,-2.5,-1.6); ctx.stroke();
+}
+</script>
+
+<!-- ==================================================================
+     UI: page wiring only. All numbers come from CORE.
+     ================================================================== -->
+<script id="ui">
+"use strict";
+const $=id=>document.getElementById(id);
+const DPR=Math.min(window.devicePixelRatio||1, 2);
+function C(id){ // canvas sized to its container, returns drawing context in CSS pixels
+  const c=$(id); const w=Math.max(220, Math.floor(c.parentElement.clientWidth - (c.parentElement.classList.contains("card")?28:0)));
+  const h=Math.round(w*(+c.dataset.aspect||0.6));
+  if(c._w!==w||c._h!==h||c._d!==DPR){ c.width=w*DPR; c.height=h*DPR; c.style.height=h+"px"; c._w=w; c._h=h; c._d=DPR; }
+  const ctx=c.getContext("2d"); ctx.setTransform(DPR,0,0,DPR,0,0); return { ctx, w, h };
+}
+function F(n,d){ return '<span class="frac"><span>'+n+'</span><span>'+d+'</span></span>'; }
+function EX(x){ return '<span class="ex">'+x+'</span>'; }
+const H=t=>supHTML(t);
+function lines(arr){ return arr.map(l=> l===""?'<div class="gap"></div>': "<div"+(l.cls?' class="'+l.cls+'"':"")+">"+(l.h??l)+"</div>").join(""); }
+function setH(id, t){ $(id).innerHTML=supHTML(t); }
+function sliderVal(id, fmt){ const v=+$(id).value; if($(id+"v")) $(id+"v").textContent=fmt?fmt(v):v; return v; }
+function seg(id, cb){ const bs=document.querySelectorAll("#"+id+" button");
+  bs.forEach(b=>b.addEventListener("click",()=>{ bs.forEach(x=>x.setAttribute("aria-pressed", x===b?"true":"false")); cb(+b.dataset.o); })); }
+function segVal(id){ const b=document.querySelector("#"+id+" button[aria-pressed='true']"); return b? +b.dataset.o : null; }
+
+/* ---------- tabs ---------- */
+const mods={}; let active="overview";
+function show(name){
+  active=name;
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===name?"true":"false"));
+  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("active", s.id==="t-"+name));
+  if(mods[name]&&mods[name].show) mods[name].show();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
+let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(mods[active]&&mods[active].show) mods[active].show(); },120); });
+
+/* ================= 00 overview hero ================= */
+mods.overview=(()=>{
+  const box=new Box(600, 372, { nA:45, nB:45, T:420, Ea:260 }); let fl=[];
+  return { show(){}, frame(){
+    for(let i=0;i<3;i++){ const r=box.step(1/60); for(const s of r.sites) fl.push({x:s.x,y:s.y,age:0}); }
+    if(box.count(0)<8) box.setup(45,45);
+    fl.forEach(f=>f.age+=0.05); fl=fl.filter(f=>f.age<1);
+    const {ctx,w,h}=C("cvHero"); drawBox(ctx,w,h,box,fl);
+  } };
+})();
+
+/* ================= 01 collision lab ================= */
+mods.collide=(()=>{
+  const box=new Box(600, 372, { nA:90, nB:90, T:300, Ea:250 });
+  let paused=false, flashes=[], hist=[], rateHist=[], win=[], fr=0, cum={ab:0,eff:0};
+  const read=()=>{
+    sliderVal("cNA"); sliderVal("cNB"); sliderVal("cT"); sliderVal("cEa");
+  };
+  const restart=()=>{ read(); box.T=+$("cT").value; box.Ea=+$("cEa").value; box.cat=$("cCat").checked;
+    box.setup(+$("cNA").value, +$("cNB").value); hist=[]; rateHist=[]; win=[]; flashes=[]; cum={ab:0,eff:0}; record(); };
+  const record=()=>hist.push([box.t, box.count(0), box.count(1), box.count(2)]);
+  $("cNA").addEventListener("input",()=>{ read(); restart(); });
+  $("cNB").addEventListener("input",()=>{ read(); restart(); });
+  $("cT").addEventListener("input",()=>{ read(); box.setT(+$("cT").value); win=[]; cum={ab:0,eff:0}; });
+  $("cEa").addEventListener("input",()=>{ read(); box.Ea=+$("cEa").value; win=[]; cum={ab:0,eff:0}; });
+  $("cCat").addEventListener("change",()=>{ box.cat=$("cCat").checked; win=[]; cum={ab:0,eff:0}; });
+  $("cPause").addEventListener("click",()=>{ paused=!paused; $("cPause").textContent=paused?"Run":"Pause"; });
+  $("cReset").addEventListener("click",restart);
+  read(); record();
+
+  function charts(){
+    const {ctx,w,h}=C("cvBox"); drawBox(ctx,w,h,box,flashes);
+    const tmax=Math.max(20, box.t);
+    const c1=C("cvCT");
+    chart(c1.ctx,c1.w,c1.h,{ x:{min:0,max:tmax,label:"time (s)"}, y:{min:0,label:"particles", zero:true},
+      series:[ {pts:hist.map(r=>[r[0],r[1]]), color:COL.blue}, {pts:hist.map(r=>[r[0],r[2]]), color:COL.teal, dash:[5,3]}, {pts:hist.map(r=>[r[0],r[3]]), color:COL.amber} ],
+      legend:[{label:"A",color:COL.blue},{label:"B",color:COL.teal,dash:[5,3]},{label:"product",color:COL.amber}] });
+    const c2=C("cvRT");
+    chart(c2.ctx,c2.w,c2.h,{ x:{min:0,max:tmax,label:"time (s)"}, y:{min:0,label:"reactions per second", zero:true},
+      series:[{pts:rateHist, color:COL.red}] });
+    // speed histogram
+    const T=box.T, vMax=4.2*Math.sqrt(T), vStar=Math.sqrt(2*box.EaEff()), nb=24, bins=new Array(nb).fill(0), bw=vMax/nb;
+    for(const p of box.parts){ const v=Math.hypot(p.vx,p.vy); bins[Math.min(nb-1,Math.floor(v/bw))]++; }
+    const n=box.parts.length, curve=[]; for(let v=0;v<=vMax;v+=vMax/100) curve.push([v, n*bw*rayleighPdf(v,T)]);
+    const c3=C("cvHist");
+    chart(c3.ctx,c3.w,c3.h,{ x:{min:0,max:vMax,label:"speed", count:4}, y:{min:0,label:"number of particles", zero:true},
+      series:[{kind:"bars", bw, pts:bins.map((b,i)=>[(i+0.5)*bw,b]), colorFn:p=>p[0]>=vStar?COL.blue:"#d3ddf5"}, {pts:curve, color:COL.ink, width:1.3}],
+      vlines:[{x:vStar, label:"enough energy", color:COL.ink}] });
+  }
+  return {
+    show(){ charts(); },
+    frame(now){
+      if(paused) return;
+      for(let i=0;i<3;i++){ const r=box.step(3/60); win.push({t:box.t, ab:r.ab, eff:r.eff}); cum.ab+=r.ab; cum.eff+=r.eff;
+        for(const s of r.sites) flashes.push({x:s.x,y:s.y,age:0}); }
+      while(win.length&&box.t-win[0].t>4) win.shift();
+      flashes.forEach(f=>f.age+=0.05); flashes=flashes.filter(f=>f.age<1);
+      fr++;
+      if(fr%3===0){ record(); let e=0,ab=0; for(const x of win){ e+=x.eff; ab+=x.ab; }
+        const span=win.length>1? win.at(-1).t-win[0].t : 1; rateHist.push([box.t, e/Math.max(span,0.5)]);
+        $("cdT").textContent=box.t.toFixed(1)+" s"; $("cdA").textContent=box.count(0); $("cdB").textContent=box.count(1);
+        $("cdP").textContent=box.count(2); $("cdR").textContent=fmtSig(e/Math.max(span,0.5),3);
+        $("cdF").textContent= cum.ab ? (100*cum.eff/cum.ab).toFixed(1)+"%" : "–";
+        $("cdFt").textContent=(100*Math.exp(-box.EaEff()/box.T)).toFixed(1)+"%";
+        if(hist.length>1200){ hist=hist.filter((_,i)=>i%2===0); rateHist=rateHist.filter((_,i)=>i%2===0); }
+      }
+      if(fr%2===0) charts(); else { const {ctx,w,h}=C("cvBox"); drawBox(ctx,w,h,box,flashes); }
+    },
+    sweep(which){
+      const ns=[30,60,90,120], rows=[], T=+$("cT").value, Ea=+$("cEa").value, cat=$("cCat").checked;
+      const tb=$("sweepTable").querySelector("tbody"); tb.innerHTML=""; $("sweepResult").textContent="";
+      $("sweepA").disabled=$("sweepB").disabled=true;
+      let i=0;
+      const next=()=>{
+        if(i>=ns.length){
+          const f=linreg(rows.map(r=>Math.log(r[0])), rows.map(r=>Math.log(r[1])));
+          $("sweepResult").innerHTML="Slope of log(rate) against log(["+which+"]) = <b>"+f.m.toFixed(2)+"</b> → order in "+which+" ≈ "+Math.round(f.m)+".";
+          $("sweepStatus").textContent=""; $("sweepA").disabled=$("sweepB").disabled=false;
+          const c=C("cvSweep"), xs=rows.map(r=>Math.log10(r[0])), ys=rows.map(r=>Math.log10(r[1])), g=linreg(xs,ys);
+          chart(c.ctx,c.w,c.h,{ x:{label:"log (number of "+which+")"}, y:{label:"log (rate)"},
+            series:[{pts:[[Math.min(...xs)-0.05, g.m*(Math.min(...xs)-0.05)+g.b],[Math.max(...xs)+0.05, g.m*(Math.max(...xs)+0.05)+g.b]], color:COL.blue},
+              {kind:"scatter", pts:xs.map((x,k)=>[x,ys[k]]), color:COL.ink, r:4}] });
+          return;
+        }
+        $("sweepStatus").textContent="running "+(i+1)+" of 4…";
+        setTimeout(()=>{
+          const n=ns[i], rate=which==="A"? measureRate(n,60,T,Ea,cat,900) : measureRate(60,n,T,Ea,cat,900);
+          rows.push([n,rate]);
+          const tr=document.createElement("tr"); tr.innerHTML="<td>"+(i+1)+"</td><td>"+which+" = "+n+"</td><td>"+(which==="A"?"B":"A")+" = 60</td><td>"+rate.toFixed(1)+"</td>";
+          tb.appendChild(tr); i++; next();
+        }, 20);
+      };
+      next();
+    }
+  };
+})();
+$("sweepA").addEventListener("click",()=>mods.collide.sweep("A"));
+$("sweepB").addEventListener("click",()=>mods.collide.sweep("B"));
+
+/* ================= 02 energy profile ================= */
+mods.profile=(()=>{
+  let ball=0;
+  const st=()=>({ Ea:sliderVal("pEa"), dH:sliderVal("pDH",v=>(v>0?"+":"")+v), T:sliderVal("pT"), cat:$("pCat").checked });
+  function draw(){
+    const s=st(); const Ea=Math.max(s.Ea, s.dH+2, 2), EaC=Math.max(s.Ea*0.6, s.dH+2, 2);
+    $("pdType").textContent=s.dH<0?"exothermic":s.dH>0?"endothermic":"thermoneutral";
+    $("pdF").textContent=Math.round(Ea)+" kJ"; $("pdB").textContent=Math.round(Ea-s.dH)+" kJ";
+    const f1=boltz(Ea,s.T), f2=boltz(EaC,s.T);
+    setH("pdFr",fmtNum(f1)); setH("pdFrc",fmtNum(f2));
+    setH("pdUp","×"+fmtNum(f2/f1));
+    const c=C("cvProf"); drawProfile(c.ctx,c.w,c.h,{...s, ball});
+    const pts=[], ptsC=[]; for(let T=250;T<=600;T+=5){ pts.push([T, Math.log10(boltz(Ea,T))]); ptsC.push([T, Math.log10(boltz(EaC,T))]); }
+    const series=[{pts, color:COL.ink}]; if(s.cat) series.push({pts:ptsC, color:COL.amber, dash:[6,4]});
+    const d=C("cvProfT");
+    chart(d.ctx,d.w,d.h,{ x:{min:250,max:600,label:"temperature (K)"}, y:{label:"fraction (log scale)", fmt:v=>"10"+sup(Math.round(v))},
+      series, rings:[{x:s.T, y:Math.log10(f1)}] });
+  }
+  ["pEa","pDH","pT"].forEach(id=>$(id).addEventListener("input",draw)); $("pCat").addEventListener("change",draw);
+  return { show:draw, frame(){ ball=(ball+0.004)%1; const c=C("cvProf"); drawProfile(c.ctx,c.w,c.h,{...st(), ball}); } };
+})();
+
+/* ================= 03 Maxwell–Boltzmann ================= */
+mods.mb=(()=>{
+  function draw(){
+    const T1=sliderVal("mT1"), T2=sliderVal("mT2"), Ea=sliderVal("mEa"), cat=$("mCat").checked, EaC=Ea*0.6;
+    const r1=RTkJ(T1), r2=RTkJ(T2), Emax=Math.max(Ea*1.25, 9*Math.max(r1,r2));
+    const p1=[],p2=[]; for(let i=0;i<=300;i++){ const E=i*Emax/300; p1.push([E,mbPdf(E,r1)]); p2.push([E,mbPdf(E,r2)]); }
+    const tail=p=>p.filter(q=>q[0]>=Ea);
+    const vl=[{x:Ea,label:"Eₐ",color:COL.ink}]; if(cat) vl.push({x:EaC,label:"catalysed",color:COL.amber,dy:14});
+    const a=C("cvMB");
+    chart(a.ctx,a.w,a.h,{ x:{min:0,max:Emax,label:"energy (kJ mol⁻¹)"}, y:{min:0,label:"fraction of molecules", fmt:()=>"" , zero:true},
+      series:[{kind:"area",pts:tail(p1),color:COL.blue,alpha:0.3},{kind:"area",pts:tail(p2),color:COL.red,alpha:0.22},
+        {pts:p1,color:COL.blue},{pts:p2,color:COL.red,dash:[6,3]}], vlines:vl, padL:30 });
+    const lo=Ea*0.92, z1=[],z2=[]; for(let i=0;i<=200;i++){ const E=lo+i*(Emax-lo)/200; z1.push([E,mbPdf(E,r1)]); z2.push([E,mbPdf(E,r2)]); }
+    const b=C("cvMBz");
+    chart(b.ctx,b.w,b.h,{ x:{min:lo,max:Emax,label:"energy (kJ mol⁻¹)"}, y:{min:0,label:"fraction (zoomed)", fmt:()=>"" , zero:true},
+      series:[{kind:"area",pts:tail(z1),color:COL.blue,alpha:0.3},{kind:"area",pts:tail(z2),color:COL.red,alpha:0.22},{pts:z1,color:COL.blue},{pts:z2,color:COL.red,dash:[6,3]}],
+      vlines:[{x:Ea,label:"Eₐ",color:COL.ink}], padL:30 });
+    const f1=fracAbove(Ea,r1), f2=fracAbove(Ea,r2);
+    setH("mdF1",fmtNum(f1)); setH("mdF2",fmtNum(f2));
+    $("mdR").textContent="×"+fmtSig(f2/f1,3); $("mdRs").textContent=T2>T1? (T2-T1)+" K warmer":T2<T1? (T1-T2)+" K cooler":"same temperature";
+    setH("mdC",fmtNum(fracAbove(EaC,r1)));
+    const tb=$("mbTable").querySelector("tbody"); tb.innerHTML="";
+    const base=fracAbove(Ea,r1);
+    for(let k=0;k<5;k++){ const T=T1+10*k, fr=fracAbove(Ea,RTkJ(T));
+      const tr=document.createElement("tr"); tr.innerHTML="<td>"+T+"</td><td>"+supHTML(fmtNum(fr))+"</td><td>×"+fmtSig(fr/base,3)+"</td>"; tb.appendChild(tr); }
+  }
+  ["mT1","mT2","mEa"].forEach(id=>$(id).addEventListener("input",draw)); $("mCat").addEventListener("change",draw);
+  return { show:draw };
+})();
+
+/* ================= 04 rate laws ================= */
+mods.ratelaw=(()=>{
+  const S={ o:1 };
+  const lin=o=> o===0? {f:A=>A, lab:"[A] against t", y:"[A] (mol L⁻¹)"} : o===1? {f:A=>Math.log(A), lab:"ln[A] against t", y:"ln[A]"} : {f:A=>1/A, lab:"1/[A] against t", y:"1/[A] (L mol⁻¹)"};
+  const formulas=["[A] = [A]<sub>0</sub> − <i>kt</i>", "ln[A] = ln[A]<sub>0</sub> − <i>kt</i>", F("1","[A]")+" = "+F("1","[A]<sub>0</sub>")+" + <i>kt</i>"];
+  const halfF=["<i>t</i><sub>½</sub> = "+F("[A]<sub>0</sub>","2<i>k</i>"),"<i>t</i><sub>½</sub> = "+F("0.693","<i>k</i>"),"<i>t</i><sub>½</sub> = "+F("1","<i>k</i>[A]<sub>0</sub>")];
+  const cols=[COL.violet, COL.blue, COL.teal], names=["zero","first","second"];
+  function draw(){
+    const A0=sliderVal("rlA0",v=>v.toFixed(2)), k=sliderVal("rlK",v=>v.toFixed(3)), o=S.o, cmp=$("rlCmp").checked;
+    $("rlKu").textContent="("+kUnits(o)+")";
+    $("rlFormula").innerHTML='<span class="eq">rate = <i>k</i>[A]'+(o===0?"<sup>0</sup>":o===2?"<sup>2</sup>":"")+'</span><span class="eq">'+formulas[o]+'</span><span class="eq">'+halfF[o]+'</span>';
+    const hl=halfLives(o,A0,k);
+    $("rlH1").textContent=fmtSig(hl[0])+" s"; $("rlH2").textContent=fmtSig(hl[1]-hl[0])+" s"; $("rlH3").textContent=fmtSig(hl[2]-hl[1])+" s";
+    $("rlHs").textContent=o===1?"all equal":o===0?"each one halves":"each one doubles";
+    $("rlT90").textContent=fmtSig(timeToFraction(o,A0,k,0.1))+" s";
+    const orders=cmp?[0,1,2]:[o], T=Math.max(...orders.map(q=>tEnd(q,A0,k)))*(cmp?0.5:1);
+    const curve=q=>{ const p=[]; for(let i=0;i<=200;i++){ const t=i*T/200; p.push([t,concAt(q,A0,k,t)]); } return p; };
+    const s1=orders.map(q=>({pts:curve(q), color:cmp?cols[q]:COL.blue, width:q===o?2.2:1.6}));
+    const vl=[]; if(!cmp) hl.forEach((t,i)=>{ if(t<=T) vl.push({x:t,label:"t½ "+(i+1),color:COL.muted,dy:i*13}); });
+    const a=C("cvRL1");
+    chart(a.ctx,a.w,a.h,{ x:{min:0,max:T,label:"time (s)"}, y:{min:0,max:A0*1.05,label:"[A] (mol L⁻¹)"}, series:s1, vlines:vl,
+      legend:cmp?orders.map(q=>({label:names[q]+" order",color:cols[q]})):null });
+    const L=lin(o); $("rlLinT").textContent="Straight-line test: "+L.lab;
+    const Tl=tEnd(o,A0,k)*(o===0?0.98:1), lp=[]; for(let i=0;i<=120;i++){ const t=i*Tl/120; lp.push([t, L.f(Math.max(concAt(o,A0,k,t),1e-6))]); }
+    const sl=[{pts:lp,color:COL.blue}];
+    if(cmp) orders.filter(q=>q!==o).forEach(q=>{ const p=[]; for(let i=0;i<=120;i++){ const t=i*Tl/120, c=concAt(q,A0,k,t); p.push([t, c>1e-6?L.f(c):NaN]); } sl.push({pts:p,color:cols[q],width:1.3,dash:[4,3]}); });
+    const b=C("cvRL3"); chart(b.ctx,b.w,b.h,{ x:{min:0,max:Tl,label:"time (s)"}, y:{label:L.y}, series:sl });
+    const rp=q=>{ const p=[]; for(let i=0;i<=100;i++){ const A=i*A0/100; p.push([A,rateOf(q,k,A)]); } return p; };
+    const c=C("cvRL2"); chart(c.ctx,c.w,c.h,{ x:{min:0,max:A0,label:"[A] (mol L⁻¹)"}, y:{min:0,label:"rate (mol L⁻¹ s⁻¹)",zero:true},
+      series:orders.map(q=>({pts:rp(q),color:cmp?cols[q]:COL.blue})) });
+    const hp=q=>{ const p=[]; for(let i=1;i<=100;i++){ const a0=i*2/100; p.push([a0,halfLife(q,a0,k)]); } return p; };
+    const d=C("cvRL4"); chart(d.ctx,d.w,d.h,{ x:{min:0,max:2,label:"[A]₀ (mol L⁻¹)"}, y:{min:0,max:Math.min(4*halfLife(o,A0,k)+1, 400),label:"t½ (s)",zero:true},
+      series:orders.map(q=>({pts:hp(q),color:cmp?cols[q]:COL.blue})), rings:cmp?[]:[{x:A0,y:halfLife(o,A0,k)}] });
+    const th=$("rlTable").querySelector("thead"), tb=$("rlTable").querySelector("tbody");
+    th.innerHTML="<tr><th>t (s)</th><th>[A] (mol L⁻¹)</th><th>ln[A]</th><th>1/[A]</th><th>rate (mol L⁻¹ s⁻¹)</th></tr>"; tb.innerHTML="";
+    for(let i=0;i<7;i++){ const t=i*tEnd(o,A0,k)/7, A=concAt(o,A0,k,t), tr=document.createElement("tr");
+      tr.innerHTML="<td>"+fmtSig(t,3)+"</td><td>"+A.toFixed(4)+"</td><td>"+(A>0?Math.log(A).toFixed(3):"–")+"</td><td>"+(A>0?(1/A).toFixed(3):"–")+"</td><td>"+supHTML(fmtNum(rateOf(o,k,A)))+"</td>"; tb.appendChild(tr); }
+  }
+  seg("rlOrder", o=>{ S.o=o; draw(); });
+  ["rlA0","rlK"].forEach(id=>$(id).addEventListener("input",draw)); $("rlCmp").addEventListener("change",draw);
+  return { show:draw };
+})();
+
+/* ================= 05 order detective ================= */
+mods.order=(()=>{
+  const G={ ds:null, done:false, s:0, n:0 }, I={ ex:null, done:false, s:0, n:0 };
+  const ORD=["zero","first","second"], LBL=["[A] vs t","ln[A] vs t","1/[A] vs t"];
+  function drawG(){
+    if(!G.ds){ const c=C("cvG"); chart(c.ctx,c.w,c.h,{x:{min:0,max:100,label:"time (s)"},y:{min:0,max:1,label:"[A] (mol L⁻¹)"},series:[]}); return; }
+    const c=C("cvG"); chart(c.ctx,c.w,c.h,{ x:{min:0,max:100,label:"time (s)"}, y:{min:0,label:"[A] (mol L⁻¹)",zero:true},
+      series:[{kind:"scatter",pts:G.ds.ts.map((t,i)=>[t,G.ds.As[i]]),color:COL.blue,r:4}] });
+    const showT=$("gShow").checked||G.done; $("gMinis").style.display=showT?"grid":"none";
+    if(showT){ const cls=classifyOrder(G.ds.ts,G.ds.As), ys=[G.ds.As, G.ds.As.map(Math.log), G.ds.As.map(a=>1/a)];
+      for(let i=0;i<3;i++){ const f=linreg(G.ds.ts,ys[i]), m=C("cvG"+i), hit=G.done&&i===G.ds.order;
+        chart(m.ctx,m.w,m.h,{ x:{min:0,max:100,label:LBL[i],count:2}, y:{count:3}, padL:40,
+          series:[{pts:[[0,f.b],[100,f.m*100+f.b]],color:hit?COL.blue:"#c9ced6",width:hit?2:1.4},{kind:"scatter",pts:G.ds.ts.map((t,k)=>[t,ys[i][k]]),color:COL.ink,r:2.6}] });
+        $("gR"+i).textContent="R² = "+cls.r2s[i].toFixed(4); } }
+  }
+  $("gNew").addEventListener("click",()=>{ G.ds=genDataset(); G.done=false; $("gFeed").textContent="Which order is this?"; $("gFeed").className="feedback"; drawG(); });
+  $("gShow").addEventListener("change",drawG);
+  document.querySelectorAll("#gAns button").forEach(b=>b.addEventListener("click",()=>{
+    if(!G.ds||G.done) return; G.done=true; G.n++; const g=+b.dataset.o, t=G.ds.order; if(g===t) G.s++;
+    $("gScore").textContent=G.s+" / "+G.n; const cls=classifyOrder(G.ds.ts,G.ds.As);
+    $("gFeed").innerHTML=(g===t?"<span class='ok'>Correct.</span> ":"<span class='no'>Not quite. It was "+ORD[t]+" order.</span> ")+LBL[t]+" is the straight one (R² = "+cls.r2s[t].toFixed(4)+")."; drawG(); }));
+
+  function drawI(){
+    const tb=$("iTable").querySelector("tbody"); tb.innerHTML="";
+    if(!I.ex) return;
+    I.ex.rows.forEach((r,i)=>{ const tr=document.createElement("tr"); tr.innerHTML="<td>"+(i+1)+"</td><td>"+r.A.toFixed(2)+"</td><td>"+r.B.toFixed(2)+"</td><td>"+supHTML(sci(r.rate,2))+"</td>"; tb.appendChild(tr); });
+  }
+  const resetSeg=id=>document.querySelectorAll("#"+id+" button").forEach(b=>b.setAttribute("aria-pressed","false"));
+  seg("iM",()=>{}); seg("iN",()=>{});
+  $("iNew").addEventListener("click",()=>{ I.ex=genInitialRates(); I.done=false; resetSeg("iM"); resetSeg("iN");
+    $("iFeed").textContent="Choose m and n, then press Check."; $("iFeed").className="feedback"; $("iSteps").style.display="none"; drawI(); });
+  $("iCheck").addEventListener("click",()=>{
+    if(!I.ex||I.done) return; const m=segVal("iM"), n=segVal("iN");
+    if(m===null||n===null){ $("iFeed").textContent="Pick a value for both m and n first."; return; }
+    I.done=true; I.n++; const r=I.ex.rows, ok=m===I.ex.m&&n===I.ex.n; if(ok) I.s++;
+    $("iScore").textContent=I.s+" / "+I.n;
+    $("iFeed").innerHTML=ok?"<span class='ok'>Correct.</span> rate = k[A]"+sup(I.ex.m)+"[B]"+sup(I.ex.n):"<span class='no'>Not quite.</span> The answer is m = "+I.ex.m+", n = "+I.ex.n+".";
+    const ra=r[1].rate/r[0].rate, rb=r[2].rate/r[0].rate;
+    const kCalc=r[0].rate/(r[0].A**I.ex.m*r[0].B**I.ex.n);
+    const M=I.ex.m, N=I.ex.n;
+    $("iSteps").innerHTML=lines([
+      "<b>Exp 1 → 2:</b> [A] doubled, [B] unchanged",
+      {cls:"ind", h:F("rate<sub>2</sub>","rate<sub>1</sub>")+" = "+ra.toFixed(2)+" = 2<sup>m</sup> &nbsp;⇒&nbsp; m = "+F("log "+ra.toFixed(2),"log 2")+" = "+orderFromRatio(r[0].rate,r[1].rate,2).toFixed(2)+" ≈ "+M},
+      "<b>Exp 1 → 3:</b> [B] doubled, [A] unchanged",
+      {cls:"ind", h:F("rate<sub>3</sub>","rate<sub>1</sub>")+" = "+rb.toFixed(2)+" = 2<sup>n</sup> &nbsp;⇒&nbsp; n = "+F("log "+rb.toFixed(2),"log 2")+" = "+orderFromRatio(r[0].rate,r[2].rate,2).toFixed(2)+" ≈ "+N},
+      "Overall order = "+M+" + "+N+" = "+(M+N),
+      "",
+      "<i>k</i> = "+F("rate<sub>1</sub>","[A]<sub>1</sub><sup>"+M+"</sup>[B]<sub>1</sub><sup>"+N+"</sup>")+" = "+F(H(sci(r[0].rate,2)),"(0.10)<sup>"+M+"</sup>(0.10)<sup>"+N+"</sup>")+" = "+H(fmtSig(kCalc,3))+" "+H(kUnitsP(M+N)),
+      "Check with Exp 4: predicted "+H(sci(kCalc*r[3].A**M*r[3].B**N,2))+", measured "+H(sci(r[3].rate,2))
+    ]);
+    $("iSteps").style.display="block";
+  });
+  return { show(){ drawG(); drawI(); } };
+})();
+
+/* ================= 06 Arrhenius ================= */
+mods.arr=(()=>{
+  const S={ pins:[] };
+  function draw(){
+    const T=sliderVal("aT"), Ea=sliderVal("aEa"), cat=$("aCat").checked, EaC=Ea*0.6;
+    const k=arrK(Ea,T), k10=arrK(Ea,T+10), kc=arrK(EaC,T);
+    setH("adK",fmtNum(k)+" s⁻¹"); setH("adK10",fmtNum(k10)+" s⁻¹"); $("adCoef").textContent="temperature coefficient ×"+(k10/k).toFixed(2);
+    setH("adKc",cat?fmtNum(kc)+" s⁻¹":"–"); setH("adKcs",cat?"×"+fmtNum(kc/k)+" faster":"");
+    if(S.pins.length>=2){ const f=fitEa(S.pins, S.pins.map(t=>arrK(Ea,t))); $("adEa").textContent=f.EaKJ.toFixed(2)+" kJ"; $("adEas").textContent="set value "+Ea+" kJ · R² "+f.fit.r2.toFixed(5); }
+    else { $("adEa").textContent="pin 2+ points"; $("adEas").textContent=""; }
+    const kc1=[],kc2=[]; for(let t=250;t<=450;t+=2){ kc1.push([t,arrK(Ea,t)]); kc2.push([t,arrK(EaC,t)]); }
+    const a=C("cvA1");
+    chart(a.ctx,a.w,a.h,{ x:{min:250,max:450,label:"temperature (K)"}, y:{min:0,max:arrK(Ea,450)*1.05,label:"k (s⁻¹)",zero:true},
+      series:[{pts:kc1,color:COL.blue},{kind:"scatter",pts:S.pins.map(t=>[t,arrK(Ea,t)]),color:COL.ink,r:4}], rings:[{x:T,y:k}] });
+    const x0=1/450, x1=1/250, ln=E=>[[x0,Math.log(arrK(E,450))],[x1,Math.log(arrK(E,250))]];
+    const ser=[{pts:ln(Ea),color:"#c9ced6",width:1.4}];
+    if(cat) ser.push({pts:ln(EaC),color:COL.amber,dash:[6,4]});
+    if(S.pins.length>=2){ const f=fitEa(S.pins,S.pins.map(t=>arrK(Ea,t))).fit; ser.push({pts:[[x0,f.m*x0+f.b],[x1,f.m*x1+f.b]],color:COL.blue,width:2}); }
+    ser.push({kind:"scatter",pts:S.pins.map(t=>[1/t,Math.log(arrK(Ea,t))]),color:COL.ink,r:4});
+    const b=C("cvA2");
+    chart(b.ctx,b.w,b.h,{ x:{min:x0,max:x1,label:"1/T (K⁻¹)",count:4}, y:{label:"ln k"}, series:ser, rings:[{x:1/T,y:Math.log(k)}] });
+    const tb=$("aTable").querySelector("tbody"); tb.innerHTML="";
+    for(const t of S.pins){ const kk=arrK(Ea,t), tr=document.createElement("tr"); tr.innerHTML="<td>"+t+"</td><td>"+(1/t).toFixed(6)+"</td><td>"+supHTML(fmtNum(kk))+"</td><td>"+Math.log(kk).toFixed(4)+"</td>"; tb.appendChild(tr); }
+  }
+  $("aT").addEventListener("input",draw); $("aEa").addEventListener("input",()=>{ draw(); }); $("aCat").addEventListener("change",draw);
+  $("aPin").addEventListener("click",()=>{ const t=+$("aT").value; if(!S.pins.includes(t)) S.pins.push(t); S.pins.sort((a,b)=>a-b); draw(); });
+  $("aAuto").addEventListener("click",()=>{ S.pins=[270,300,330,360,390,420]; draw(); });
+  $("aClear").addEventListener("click",()=>{ S.pins=[]; draw(); });
+  return { show:draw };
+})();
+
+/* ================= 07 disappearing cross ================= */
+mods.cross=(()=>{
+  const S={ runs:[], run:null };
+  const env=()=>({ Tc:sliderVal("xT",v=>v+" °C"), c:sliderVal("xC",v=>v.toFixed(2)+" M") });
+  function record(Tc, c, t){ S.runs.push({ Tc, c, t:+t.toFixed(1) }); table(); graphs(); }
+  function table(){
+    const tb=$("xTable").querySelector("tbody"); tb.innerHTML="";
+    S.runs.forEach((r,i)=>{ const tr=document.createElement("tr"); tr.innerHTML="<td>"+(i+1)+"</td><td>"+r.Tc+"</td><td>"+r.c.toFixed(2)+"</td><td>"+r.t.toFixed(1)+"</td><td>"+(1/r.t).toFixed(4)+"</td>"; tb.appendChild(tr); });
+  }
+  function groups(){ // runs sharing a concentration (for T series) and sharing a temperature (for c series)
+    const byC={}, byT={};
+    for(const r of S.runs){ (byC[r.c.toFixed(2)]=byC[r.c.toFixed(2)]||[]).push(r); (byT[r.Tc]=byT[r.Tc]||[]).push(r); }
+    const bigC=Object.values(byC).sort((a,b)=>b.length-a.length)[0]||[];
+    const bigT=Object.values(byT).sort((a,b)=>b.length-a.length)[0]||[];
+    return { tSeries:bigC, cSeries:bigT };
+  }
+  function graphs(){
+    const { tSeries, cSeries } = groups(), lab=$("xLab").checked, GREY="#b9bfc9";
+    $("xLabDials").style.display=lab?"flex":"none";
+    // rate against temperature
+    const a=C("cvX1"), cA=tSeries.length?tSeries[0].c:(lab?LAB.A.c:null), curve=[];
+    if(cA!=null) for(let T=10;T<=85;T++) curve.push([T,1/crossTime(T,cA)]);
+    const s1=[{pts:curve,color:GREY,width:1.3},{kind:"scatter",pts:S.runs.filter(r=>cA==null||Math.abs(r.c-cA)<1e-9).map(r=>[r.Tc,1/r.t]),color:COL.blue,r:4}];
+    if(lab) s1.push({kind:"scatter",pts:LAB.A.runs.map(r=>[r[0],1/r[1]]),color:COL.red,r:4});
+    chart(a.ctx,a.w,a.h,{ x:{min:10,max:85,label:"temperature (°C)"}, y:{min:0,label:"rate, 1/t (s⁻¹)",zero:true}, series:s1,
+      legend:lab?[{label:"model",color:GREY},{label:"laboratory",color:COL.red}]:null, legendLeft:true });
+    // Arrhenius plot
+    const b=C("cvX2"), s2=[], xa=[]; let f=null, xs=[], ys=[], fl=null, lx=[], ly=[];
+    if(tSeries.length>=2&&new Set(tSeries.map(r=>r.Tc)).size>=2){
+      xs=tSeries.map(r=>1/(r.Tc+273.15)); ys=tSeries.map(r=>Math.log(1/r.t)); f=linreg(xs,ys); xa.push(...xs);
+      $("xEa").textContent=(-f.m*R_GAS/1000).toFixed(1)+" kJ mol⁻¹"; $("xEas").textContent="from "+tSeries.length+" runs at "+tSeries[0].c.toFixed(2)+" M · R² "+f.r2.toFixed(4);
+    } else { $("xEa").textContent="–"; $("xEas").textContent="needs 2+ temperatures"; }
+    if(lab){ lx=LAB.A.runs.map(r=>1/(r[0]+273.15)); ly=LAB.A.runs.map(r=>Math.log(1/r[1])); fl=linreg(lx,ly); xa.push(...lx);
+      $("xLabEa").textContent=(-fl.m*R_GAS/1000).toFixed(1)+" kJ mol⁻¹"; }
+    if(xa.length){
+      const lo=Math.min(...xa), hi=Math.max(...xa), pd=(hi-lo)*0.08, ends=[lo-pd,hi+pd];
+      if(lab) s2.push({pts:ends.map(x=>[x,Math.log(1/crossTime(1/x-273.15,LAB.A.c))]),color:GREY,width:1.3});
+      if(f) s2.push({pts:ends.map(x=>[x,f.m*x+f.b]),color:COL.blue},{kind:"scatter",pts:xs.map((x,i)=>[x,ys[i]]),color:COL.ink,r:4});
+      if(fl) s2.push({pts:ends.map(x=>[x,fl.m*x+fl.b]),color:COL.red,dash:[5,3]},{kind:"scatter",pts:lx.map((x,i)=>[x,ly[i]]),color:COL.red,r:4});
+      chart(b.ctx,b.w,b.h,{ x:{min:lo-pd,max:hi+pd,label:"1/T (K⁻¹)",count:3}, y:{label:"ln(1/t)"}, series:s2 });
+    } else chart(b.ctx,b.w,b.h,{x:{min:0.0028,max:0.0034,label:"1/T (K⁻¹)",count:3},y:{min:-6,max:-2,label:"ln(1/t)"},series:[]});
+    // rate against concentration
+    const c3=C("cvX3"), s3=[], XM=0.26;
+    if(lab) s3.push({pts:[[0,0],[XM,1/crossTime(LAB.B.T,XM)]],color:GREY,width:1.3});
+    if(cSeries.length>=2&&new Set(cSeries.map(r=>r.c)).size>=2){
+      const g=linreg(cSeries.map(r=>Math.log(r.c)), cSeries.map(r=>Math.log(1/r.t))), gl=linreg(cSeries.map(r=>r.c), cSeries.map(r=>1/r.t));
+      s3.push({pts:[[0,gl.b],[XM,gl.m*XM+gl.b]],color:COL.blue},{kind:"scatter",pts:cSeries.map(r=>[r.c,1/r.t]),color:COL.ink,r:4});
+      $("xOrd").textContent=g.m.toFixed(2)+" ≈ "+Math.round(g.m); $("xOrds").textContent="slope of log–log plot, runs at "+cSeries[0].Tc+" °C";
+    } else { $("xOrd").textContent="–"; $("xOrds").textContent="needs 2+ concentrations at one temperature"; }
+    if(lab){ s3.push({kind:"scatter",pts:LAB.B.runs.map(r=>[r[0],1/r[1]]),color:COL.red,r:4});
+      $("xLabOrd").textContent=linreg(LAB.B.runs.map(r=>Math.log(r[0])), LAB.B.runs.map(r=>Math.log(1/r[1]))).m.toFixed(2); }
+    chart(c3.ctx,c3.w,c3.h,{ x:{min:0,max:XM,label:"[S₂O₃²⁻] (mol L⁻¹)"}, y:s3.length?{min:0,label:"rate, 1/t (s⁻¹)",zero:true}:{min:0,max:0.05,label:"rate, 1/t (s⁻¹)"}, series:s3 });
+  }
+  function beaker(op){ const c=C("cvBeaker"); drawBeaker(c.ctx,c.w,c.h,op);
+    $("xState").textContent= op>=1 ? "Cross no longer visible." : op>0 ? "Sulphur forming, the solution is clouding." : "Clear solution. Press start to add the acid."; }
+  const busy=b=>{ ["xRun","xSeriesT","xSeriesC","xClear","xT","xC","xCal","xFitA","xFitB"].forEach(id=>$(id).disabled=b); $("xStop").disabled=!b; };
+  function start(){
+    const e=env(), tTrue=crossTime(e.Tc,e.c)*(1+0.02*gauss());
+    S.run={ ...e, tTrue, sim:0, speed:Math.max(1, tTrue/6), last:null }; busy(true);
+    $("xLapse").textContent="Time-lapse ×"+S.run.speed.toFixed(0);
+  }
+  function stop(manual){
+    const r=S.run; if(!r) return; S.run=null; busy(false);
+    const t = manual ? r.sim : r.tTrue+0.25*gauss();
+    $("xWatch").innerHTML=t.toFixed(1)+"<small>s</small>"; record(r.Tc, r.c, Math.max(t,0.5));
+  }
+  $("xRun").addEventListener("click",start);
+  $("xStop").addEventListener("click",()=>stop(true));
+  $("xClear").addEventListener("click",()=>{ S.runs=[]; table(); graphs(); beaker(0); $("xWatch").innerHTML="0.0<small>s</small>"; });
+  $("xSeriesT").addEventListener("click",()=>{ const c=+$("xC").value; for(const T of LAB.A.runs.map(r=>r[0])) record(T,c,crossTime(T,c)*(1+0.02*gauss())+0.25*gauss()); beaker(1); });
+  $("xSeriesC").addEventListener("click",()=>{ const T=+$("xT").value; for(const c of [0.05,0.10,0.15,0.20,0.25]) record(T,c,crossTime(T,c)*(1+0.02*gauss())+0.25*gauss()); beaker(1); });
+  ["xT","xC"].forEach(id=>$(id).addEventListener("input",()=>{ env(); if(!S.run) beaker(0); }));
+  const setCal=v=>{ CROSS.t20=v; $("xCal").value=v; $("xCalv").textContent=v+" s"; S.runs=[]; table(); graphs(); };
+  $("xCal").addEventListener("input",()=>setCal(+$("xCal").value));
+  $("xFitA").addEventListener("click",()=>{ $("xLab").checked=true; setCal(Math.round(CROSS.t20*labScale("A"))); });
+  $("xFitB").addEventListener("click",()=>{ $("xLab").checked=true; setCal(Math.round(CROSS.t20*labScale("B"))); });
+  $("xLab").addEventListener("change",graphs);
+  $("xCalv").textContent=CROSS.t20+" s";
+  return {
+    show(){ env(); table(); graphs(); beaker(S.run? Math.min(1,S.run.sim/S.run.tTrue) : 0); },
+    frame(now){
+      const r=S.run; if(!r) return;
+      if(r.last==null) r.last=now; const dt=Math.min(0.1,(now-r.last)/1000); r.last=now;
+      r.sim+=dt*r.speed; const op=Math.min(1.2, r.sim/r.tTrue);
+      beaker(op); $("xWatch").innerHTML=r.sim.toFixed(1)+"<small>s</small>";
+      if($("xAuto").checked && r.sim>=r.tTrue) stop(false);
+      else if(r.sim>=r.tTrue*1.6) stop(true);
+    },
+    _runs:S
+  };
+})();
+
+/* ---------- animation loop ---------- */
+function loop(now){ const m=mods[active]; if(m&&m.frame) m.frame(now); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+show("overview");
+</script>
+</body>
+</html>
